@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СБОРКА — симулятор сборки ПК</title>
+<meta name="description" content="Симулятор сборки ПК: покупка комплектующих, ручная установка деталей, термопаста, винты, защёлки, POST-коды и бенчмарк.">
+<style>
+:root{
+  --bg:#0b0d10;--panel:#14181e;--panel2:#191f26;--line:#252c36;--line2:#323b47;
+  --text:#e7eaef;--muted:#8a94a3;--muted2:#68717e;--amber:#f0a63c;--amber-dim:#7a5620;
+  --green:#4ade80;--red:#f0605d;--blue:#5aa9ff;
+  --mono:ui-monospace,"Cascadia Mono","Consolas","Liberation Mono",monospace;
+  --sans:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 80% -10%,#1a2028 0%,transparent 60%),radial-gradient(900px 500px at 0% 100%,#151a21 0%,transparent 55%),var(--bg);
+  color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(circle at 50% 20%,#000 0%,transparent 75%);}
+.app{position:relative;z-index:1;max-width:1360px;margin:0 auto;padding:18px 22px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0 18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border:1px solid var(--line2);border-radius:9px;display:grid;place-items:center;background:linear-gradient(160deg,#20272f,#12161b)}
+.brand b{display:block;font-size:15px;letter-spacing:.24em;font-weight:600}
+.brand small{display:block;color:var(--muted2);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:6px;background:#10141a;text-transform:uppercase}
+.tag b{color:var(--text);font-weight:600}
+.screen{animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.1;margin:0 0 10px;letter-spacing:-.02em;font-weight:650}
+h2{font-size:19px;margin:0 0 8px;font-weight:620;letter-spacing:-.01em}
+h3{font-size:13px;margin:0 0 8px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.mono{font-family:var(--mono)}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px}
+.lead{color:var(--muted);max-width:64ch;margin-bottom:26px}
+.orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.order{position:relative;text-align:left;padding:20px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));color:inherit;cursor:pointer;font:inherit;transition:border-color .18s,transform .18s;display:flex;flex-direction:column;gap:10px;min-height:250px}
+.order:hover{border-color:var(--amber-dim);transform:translateY(-2px)}
+.order:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.order .lvl{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.14em;text-transform:uppercase}
+.order .oname{font-size:20px;font-weight:640;letter-spacing:-.01em}
+.order .obrief{color:var(--muted);font-size:13.5px;flex:1}
+.order .ometa{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.order .price{color:var(--text);font-size:15px}
+.order .best{position:absolute;top:16px;right:16px;font-family:var(--mono);font-size:11px;color:var(--green);border:1px solid #24422f;background:#101a14;padding:3px 7px;border-radius:5px}
+.order .go{color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.08em}
+.config{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.brief{position:sticky;top:16px;padding:18px}
+.brief .req{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:7px}
+.brief .req li{display:flex;gap:8px;font-size:13px;color:var(--muted)}
+.brief .req li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--amber);margin-top:8px;flex:none}
+.budget{display:grid;gap:7px;padding:13px 0 15px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:14px}
+.budget-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.budget-row b{font-family:var(--mono);color:var(--text);font-weight:600}
+.bar{height:7px;border-radius:4px;background:#0c1014;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c2812a,var(--amber));transition:width .3s}
+.bar.over i{background:linear-gradient(90deg,#a83a38,var(--red))}
+.compat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.compat-head span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.compat-head b{font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--muted);text-align:right}
+.compat-head b.ok{color:var(--green);border-color:#25452f;background:#0f1a13}
+.compat-head b.bad{color:var(--red);border-color:#4a2726;background:#1a1010}
+#compat-first{font-size:12.5px;color:var(--muted)}
+#compat-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+#compat-list li{font-size:12.5px;line-height:1.45;padding-left:16px;position:relative;color:var(--muted)}
+#compat-list li::before{content:"";position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:2px}
+#compat-list li.block{color:#f3b6b4}
+#compat-list li.block::before{background:var(--red)}
+#compat-list li.tip::before{background:var(--amber)}
+button{font:inherit}
+.primary,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:11px 16px;cursor:pointer;border:1px solid transparent;transition:background .16s,border-color .16s,color .16s;font-size:14px;font-weight:560}
+.primary{background:var(--amber);color:#1b1205;width:100%}
+.primary:hover{background:#f7b757}
+.primary[aria-disabled="true"]{background:#2b3138;color:#6d7683;cursor:not-allowed;border-color:var(--line)}
+.ghost{background:#101419;border-color:var(--line2);color:var(--text)}
+.ghost:hover{border-color:var(--muted2)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+.picker{display:grid;gap:14px;min-width:0}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cat{background:#0f1318;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:8px 11px;font-size:12.5px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.cat:hover{border-color:var(--line2);color:var(--text)}
+.cat[aria-selected="true"]{background:#221a0d;border-color:var(--amber-dim);color:var(--amber)}
+.cat .dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--green);margin-left:6px;vertical-align:middle}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.part{text-align:left;background:linear-gradient(180deg,#171c22,#12161b);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;color:inherit;display:grid;gap:6px;transition:border-color .15s,transform .15s}
+.part:hover{border-color:var(--line2);transform:translateY(-1px)}
+.part[aria-pressed="true"]{border-color:var(--amber);background:#1d180f;box-shadow:0 0 0 1px rgba(240,166,60,.18) inset}
+.part-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.part-top b{font-size:14.5px;font-weight:600}
+.part .price{font-family:var(--mono);font-size:13px;color:var(--amber);white-space:nowrap}
+.part .sub{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.chip{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:#0d1115}
+.part[aria-pressed="true"] .chip{border-color:#3c3224;color:#cbb18a}
+</style>
+<style>
+.asm{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.guide{position:sticky;top:16px;padding:20px}
+.gstep{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;margin-bottom:8px}
+.guide h2{font-size:21px;margin-bottom:8px}
+.guide .howto{border-left:2px solid var(--line2);padding:2px 0 2px 12px;margin:14px 0;font-size:13px;color:var(--muted)}
+.guide .howto b{color:var(--text);font-weight:600}
+.guide-actions{display:flex;gap:8px;margin-top:16px}
+.guide-actions .primary{flex:1}
+.workbench{display:grid;gap:12px;min-width:0}
+.scene-wrap{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#070a0d;height:min(56vh,560px);display:grid;place-items:center}
+.scene{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#20160a;border:1px solid var(--amber-dim);color:#f3d3a0;padding:7px 12px;border-radius:7px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.tray{display:flex;gap:10px;flex-wrap:wrap;padding:12px;border:1px dashed var(--line2);border-radius:12px;background:#0d1115;min-height:80px;align-items:center}
+.tray .empty{color:var(--muted2);font-size:13px}
+.tchip{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line2);border-radius:9px;background:linear-gradient(180deg,#1a2027,#12171c);cursor:grab;touch-action:none;user-select:none;transition:border-color .15s,transform .15s,opacity .2s}
+.tchip:hover{border-color:var(--amber-dim);transform:translateY(-1px)}
+.tchip:active{cursor:grabbing}
+.tchip .ico{width:30px;height:30px;border:1px solid var(--line2);border-radius:6px;display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--amber);background:#0b0f13;letter-spacing:.04em}
+.tchip b{font-size:13px;font-weight:600;display:block}
+.tchip small{font-size:11px;color:var(--muted);display:block}
+.tchip.used{opacity:.3;pointer-events:none}
+.sc{font-family:var(--mono);font-size:9px;fill:#5f6c7b;letter-spacing:.07em}
+.off{opacity:0;pointer-events:none;transition:opacity .25s}
+[data-zone]{pointer-events:none;fill:transparent;stroke:transparent}
+[data-zone].hot{fill:rgba(240,166,60,.06);stroke:rgba(240,166,60,.6);stroke-dasharray:5 5}
+[data-zone].hint{fill:rgba(240,166,60,.12);stroke:#f0a63c;stroke-width:2.5;stroke-dasharray:7 5}
+.act{cursor:pointer}
+.act:hover{filter:brightness(1.3)}
+.pulse{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.fadein{animation:appear .3s ease}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.post-wrap{max-width:720px;margin:0 auto}
+.post-card{padding:26px;border-radius:12px;background:#0a0c0f;border:1px solid #232a33}
+.post-top{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #1d232b;padding-bottom:18px;margin-bottom:18px}
+.leds{display:flex;gap:16px}
+.led{display:grid;justify-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#4c5561}
+.led i{width:10px;height:10px;border-radius:50%;background:#1b2129;border:1px solid #2a323c;display:block}
+.led.on{color:#f3b6b4}
+.led.on i{background:var(--red);border-color:#7a302e;box-shadow:0 0 12px rgba(240,96,93,.55)}
+.seven{font-family:var(--mono);font-size:44px;line-height:1;letter-spacing:.12em;color:var(--red);background:#120d0d;border:1px solid #3a2323;padding:8px 16px;border-radius:8px;text-shadow:0 0 18px rgba(240,96,93,.4)}
+.post-card h2{font-size:22px}
+.post-card .sym{color:#f0dcda;font-size:14px}
+.post-card details{margin-top:16px;border-top:1px solid #1d232b;padding-top:14px}
+.post-card summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.post-card details p{font-size:13px;color:var(--muted);margin-top:10px}
+.post-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.post-actions .primary{width:auto;flex:1;min-width:180px}
+.bench{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.metric{padding:22px;border-radius:12px;background:linear-gradient(180deg,#182028,#111519);border:1px solid var(--line)}
+.mlabel{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mval{font-size:clamp(40px,7vw,64px);font-weight:650;letter-spacing:-.03em;line-height:1.05;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.mval small{font-size:16px;color:var(--muted);font-weight:500}
+.msub{font-size:12.5px;color:var(--muted)}
+.metric-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mini{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#0f1318}
+.mini span{display:block;font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.mini b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.mini b.hot{color:var(--red)}
+.score-card{padding:22px;border-radius:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line)}
+.score-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.score-head b{font-size:40px;font-weight:650;letter-spacing:-.02em;line-height:1}
+.grade{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--amber);text-transform:uppercase}
+.crit{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.crit li{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);align-items:center}
+.crit li b{font-family:var(--mono);font-size:12px;color:var(--text);font-weight:600}
+.crit li.no b{color:var(--red)}
+.crit li.part b{color:var(--amber)}
+.debrief{margin-top:22px}
+.debrief ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.debrief li{border-left:2px solid var(--line2);padding:2px 0 2px 12px;font-size:13px;color:var(--muted)}
+.debrief li b{display:block;color:var(--text);font-size:13.5px;margin-bottom:2px}
+.debrief li.fail{border-color:var(--red)}
+.debrief li.okay{border-color:var(--green)}
+.bench-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.bench-actions .primary{width:auto;flex:1;min-width:170px}
+.foot{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hidden{display:none!important}
+.gbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#171d24,#101419)}
+.gbar-title{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber)}
+.gbar-money{font-family:var(--mono);font-size:15px;font-weight:600;margin-right:auto}
+.gtool{background:#0f1318;border:1px solid var(--line2);color:var(--muted);border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer}
+.gtool:hover{color:var(--text);border-color:var(--muted2)}
+.gtool i{font-style:normal;color:var(--amber);font-family:var(--mono);font-size:10px;margin-left:4px}
+.shopbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{background:#0f1318;border:0;color:var(--muted);padding:6px 11px;font-size:12px;cursor:pointer}
+.seg button.on{background:#221a0d;color:var(--amber)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(4,6,9,.78);display:grid;place-items:center;padding:20px}
+.modal-card{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#171d24,#11161c);border:1px solid var(--line2);border-radius:14px;padding:22px}
+.modal-x{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+.rlist{display:grid;gap:8px;margin:12px 0}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px}
+.rrow button{background:#221a0d;border:1px solid var(--amber-dim);color:var(--amber);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.rrow button:disabled{opacity:.4;cursor:not-allowed}
+.pcb{width:100%;height:auto;background:#0c1410;border:1px solid #2a4034;border-radius:10px;touch-action:none;display:block}
+.meter{height:10px;border-radius:5px;background:#0b0f13;border:1px solid var(--line);overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ade80,#f0a63c,#f0605d)}
+.asm-parts{display:grid;gap:6px;margin-bottom:10px}
+.asm-part{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#12171d;border:1px solid var(--line2);border-radius:8px;padding:9px 11px;color:var(--text);cursor:pointer;font:inherit;font-size:13px;transition:border-color .15s,background .15s}
+.asm-part:hover{border-color:var(--amber);background:#1d180f}
+.asm-part b{font-weight:600}
+.asm-part span{font-family:var(--mono);font-size:10.5px;color:var(--amber);white-space:nowrap}
+.asm-part.done{opacity:.45;pointer-events:none}
+.asm-part.done span{color:var(--green)}
+.tray-head{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.tray-head span:last-child{color:var(--amber)}
+.salebar{position:relative;height:12px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(90deg,#1e5c39 0%,#1e5c39 55%,#7a5a20 55%,#7a5a20 76%,#7a2a28 76%,#7a2a28 100%)}
+.salebar i{display:block;height:100%;width:0;background:#e7eaef;opacity:.85;transition:width .15s}
+.sale-timer{position:fixed;right:18px;bottom:18px;z-index:40;background:linear-gradient(180deg,#171d24,#11161c);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;display:grid;gap:6px;min-width:240px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.sale-timer b{font-family:var(--mono);font-size:15px}
+.sale-timer .salebar{height:8px}
+.sale-zones{display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);font-family:var(--mono)}
+.sale-input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line2);background:#0d1115;color:var(--text);font:inherit;font-size:18px;font-family:var(--mono);margin:6px 0 10px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tool{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);background:#12171d;border-radius:9px;padding:8px 11px;font-size:13px}
+.tool b{font-family:var(--mono);font-size:11px;color:var(--green);border:1px solid #25452f;padding:2px 6px;border-radius:4px}
+.tool button{background:#221a0d;border:1px solid var(--amber-dim);color:var(--amber);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
+.tool button:disabled{opacity:.4;cursor:not-allowed}
+.garage{display:grid;gap:12px}
+.garage-hud{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#171d24,#101419)}
+.garage-money{font-family:var(--mono);font-size:15px;font-weight:600}
+.garage-hint{font-size:12px;color:var(--muted)}
+.garage-note{font-size:12.5px;color:var(--amber)}
+.garage-view{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#06090c;aspect-ratio:1200/760}
+.garage-view svg{display:block;width:100%;height:100%}
+.spot{cursor:pointer}
+.spot .ring{fill:none;stroke:#f0a63c;stroke-opacity:0;stroke-width:2;stroke-dasharray:5 5}
+.spot:hover .ring{stroke-opacity:.9}
+.spot .pill{fill:#0e1319;stroke:#2b3540}
+.spot:hover .pill{stroke:#f0a63c}
+.spot text{font-family:var(--mono);font-size:12px;fill:#c9d1da;letter-spacing:.06em}
+.garage-nav{display:flex;align-items:center;justify-content:center;gap:12px}
+.garage-nav button{width:46px;height:38px;border-radius:8px;border:1px solid var(--line2);background:#101419;color:var(--text);font-size:16px;cursor:pointer}
+.garage-nav button:hover{border-color:var(--amber-dim);color:var(--amber)}
+.gdots{display:flex;gap:6px}
+.gdot{width:30px;height:5px;border-radius:3px;background:#222a33;cursor:pointer;border:0}
+.gdot.on{background:var(--amber)}
+@media (max-width:680px){
+  .garage-hint{display:none}
+  .garage-view{aspect-ratio:4/3}
+}
+@media (max-width:1080px){.bench{grid-template-columns:1fr}}
+@media (max-width:980px){
+  .asm{grid-template-columns:1fr}
+  .guide{position:static;order:2}
+  .config{grid-template-columns:1fr}
+  .brief{position:static}
+  .order{min-height:0}
+}
+@media (max-width:680px){
+  .app{padding:14px 14px 44px}
+  .brand small{display:none}
+  .gstep{font-size:10px}
+  .guide h2{font-size:19px}
+  .tchip{padding:7px 10px}
+  .tchip b{font-size:12px}
+  .metric-row{grid-template-columns:1fr}
+  .seven{font-size:34px}
+  .mval{font-size:44px}
+  .scene-wrap{border-radius:10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="2.5" width="15" height="15" rx="2" stroke="#f0a63c" stroke-width="1.4"/><rect x="6" y="6" width="8" height="8" rx="1" stroke="#8a94a3" stroke-width="1.1"/><path d="M9 2v2M11 2v2M9 16v2M11 16v2M2 9h2M2 11h2M16 9h2M16 11h2" stroke="#f0a63c" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </span>
+      <div>
+        <b>СБОРКА</b>
+        <small>симулятор сборки ПК</small>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="tag" id="top-order">Заказы</span>
+      <span class="tag">Рекорд <b id="top-best">—</b></span>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-orders" class="screen">
+      <h1>Купите железо<br>и соберите его руками</h1>
+      <p class="lead">Три заказа. Сначала магазин: сокеты, память и лимиты корпуса проверяются до оплаты. Потом верстак: детали перетаскиваются в корпус, паста наносится мышью, винты затягиваются, сокет защёлкивается. Ошибки найдутся только при запуске.</p>
+      <div class="orders" id="orders"></div>
+      <div class="foot">
+        <span>Характеристики комплектующих усреднены по классу и даны для игры.</span>
+        <span class="mono">v2.0 · офлайн</span>
+      </div>
+    </section>
+
+    <section id="screen-config" class="screen hidden">
+      <div class="config">
+        <aside class="panel brief">
+          <h3>МАГАЗИН</h3>
+          <h2 id="shop-money">—</h2>
+          <p class="small muted">Детали покупаются по одной. Соберите ПК, выставьте цену и продайте — на выручку берите лучше.</p>
+          <ul class="req" id="shop-owned"></ul>
+          <div class="compat">
+            <div class="compat-head">
+              <span>Совместимость</span>
+              <b id="compat-count">Совместимость в порядке</b>
+            </div>
+            <div id="compat-first"></div>
+            <ul id="compat-list"></ul>
+          </div>
+          <button id="build-btn" class="primary">В гараж</button>
+          <button id="back-orders" class="ghost hidden">К заказам</button>
+        </aside>
+        <div class="picker">
+          <div class="shopbar">
+            <span class="small muted">Витрина:</span>
+            <div class="seg">
+              <button data-cond="new" class="on" id="cond-new">Новые</button>
+              <button data-cond="used" id="cond-used">Б/У −55%</button>
+            </div>
+            <span class="small muted">Б/У деталь придётся починить паяльником в гараже</span>
+          </div>
+          <div class="tools" id="tools"></div>
+          <nav class="cats" id="cats" role="tablist" aria-label="Категории комплектующих"></nav>
+          <div class="parts" id="parts"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-garage" class="screen hidden">
+      <div class="garage">
+        <div class="garage-hud">
+          <span class="garage-money" id="garage-money">—</span>
+          <span class="garage-hint">← → или A / D — ходить по гаражу, клик по предмету — действие</span>
+          <span class="garage-note" id="garage-note"></span>
+        </div>
+        <div class="garage-view">
+          <svg id="garage-scene" viewBox="400 0 1200 760" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Гараж: окно, стеллаж с коробками, верстак с компьютером, паяльная станция, полки с б/у деталями и дверь">
+  <defs>
+    <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c232b"/><stop offset="1" stop-color="#12181f"/></linearGradient>
+    <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151c23"/><stop offset="1" stop-color="#090d11"/></linearGradient>
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#775736"/><stop offset="1" stop-color="#453220"/></linearGradient>
+    <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#68737f"/><stop offset="1" stop-color="#333b45"/></linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a2b"/><stop offset="1" stop-color="#1d2b40"/></linearGradient>
+    <radialGradient id="gGlow" cx=".5" cy=".1" r=".8"><stop offset="0" stop-color="#f0a63c" stop-opacity=".22"/><stop offset="1" stop-color="#f0a63c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gPool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f7cf8a" stop-opacity=".2"/><stop offset="1" stop-color="#f7cf8a" stop-opacity="0"/></radialGradient>
+    <pattern id="peg" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="1.7" fill="#2c3742"/></pattern>
+  </defs>
+
+  <rect x="0" y="0" width="2400" height="760" fill="url(#gWall)"/>
+  <ellipse cx="950" cy="330" rx="640" ry="360" fill="url(#gGlow)"/>
+  <rect x="0" y="560" width="2400" height="200" fill="url(#gFloor)"/>
+  <path d="M0 560h2400" stroke="#2c3641" stroke-width="4"/>
+  <path d="M0 648h2400M0 728h2400" stroke="#1a222a" stroke-width="1.5"/>
+  <path d="M180 560l-70 200M470 560l-40 200M760 560l-10 200M1050 560l20 200M1340 560l50 200M1630 560l80 200M1920 560l110 200M2210 560l140 200" stroke="#171e25" stroke-width="1.5"/>
+
+  <g id="window">
+    <rect x="158" y="58" width="300" height="164" rx="4" fill="url(#gSky)" stroke="#39434f" stroke-width="4"/>
+    <circle cx="404" cy="104" r="17" fill="#cfd8e3" opacity=".7"/>
+    <g fill="#aab6c4" opacity=".35"><circle cx="210" cy="96" r="1.6"/><circle cx="248" cy="80" r="1.2"/><circle cx="300" cy="102" r="1.4"/><circle cx="360" cy="86" r="1.2"/><circle cx="420" cy="140" r="1.4"/></g>
+    <path d="M158 140h300M308 58v164" stroke="#39434f" stroke-width="4"/>
+    <rect x="148" y="222" width="320" height="10" rx="3" fill="#2b3540"/>
+  </g>
+
+  <g id="shelf">
+    <rect x="112" y="250" width="320" height="310" fill="#141a21" stroke="#2b3540" stroke-width="2"/>
+    <path d="M112 356h320M112 462h320" stroke="#2b3540" stroke-width="4"/>
+    <rect x="136" y="284" width="88" height="66" fill="#2c2318" stroke="#4c3d29"/>
+    <rect x="240" y="296" width="72" height="54" fill="#241d16" stroke="#42372a"/>
+    <rect x="328" y="278" width="82" height="72" fill="#2c2318" stroke="#4c3d29"/>
+    <rect x="142" y="386" width="118" height="70" fill="#232b33" stroke="#3a4754"/>
+    <rect x="276" y="402" width="118" height="54" fill="#232b33" stroke="#3a4754"/>
+    <rect x="142" y="492" width="258" height="52" fill="#1a222a" stroke="#323b47"/>
+    <text x="156" y="523" font-family="monospace" font-size="11" fill="#68717e">КРЕПЁЖ · ПАСТА · КАБЕЛИ</text>
+    <rect x="352" y="500" width="34" height="34" rx="3" fill="#2a2118" stroke="#4a3c2a"/>
+  </g>
+
+  <g id="bench">
+    <rect x="598" y="470" width="678" height="34" rx="3" fill="url(#gWood)" stroke="#8a6a42"/>
+    <rect x="618" y="504" width="20" height="186" fill="#2b2118"/>
+    <rect x="1236" y="504" width="20" height="186" fill="#2b2118"/>
+    <rect x="618" y="586" width="638" height="14" fill="#241b13"/>
+    <rect x="638" y="600" width="120" height="78" fill="#1a232b" stroke="#2b3540"/>
+    <rect x="660" y="620" width="76" height="6" rx="3" fill="#39434f"/>
+    <rect x="660" y="640" width="76" height="6" rx="3" fill="#39434f"/>
+
+    <rect x="640" y="120" width="600" height="224" rx="4" fill="#151b22" stroke="#2b3540"/>
+    <rect x="648" y="128" width="584" height="208" fill="url(#peg)"/>
+    <g stroke="#8b98a6" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M680 168h46M680 182h30"/>
+      <path d="M760 160l24 24M784 160l-24 24"/>
+      <path d="M840 150v44M866 150v44M892 150v44"/>
+      <path d="M846 194h40v30h-40z"/>
+      <path d="M960 158c-10 10-6 22 4 26s16-6 10-16"/>
+      <path d="M1040 156h34v52h-34zM1057 208v34"/>
+      <path d="M1120 164l26 26M1146 164l-26 26M1133 158v6M1133 190v6"/>
+    </g>
+    <g fill="#c2812a"><rect x="1120" y="150" width="6" height="18" rx="2"/><rect x="1152" y="150" width="6" height="18" rx="2"/></g>
+
+    <rect x="648" y="332" width="222" height="138" rx="6" fill="#0d1218" stroke="#39434f"/>
+    <rect x="660" y="344" width="198" height="104" fill="#0f1720"/>
+    <rect x="660" y="344" width="198" height="14" fill="#1a2430"/>
+    <path d="M672 372h70M672 386h110M672 400h54M672 414h94" stroke="#2b3b4a" stroke-width="2"/>
+    <rect x="660" y="432" width="198" height="16" fill="#131c25"/>
+    <path d="M722 470h74" stroke="#2a333d" stroke-width="8" stroke-linecap="round"/>
+    <rect x="742" y="452" width="34" height="22" fill="#20272f"/>
+
+    <rect x="896" y="452" width="132" height="18" rx="3" fill="#1c242c" stroke="#33404c"/>
+    <g stroke="#2c3742" stroke-width="2"><path d="M906 458h112M906 464h112"/></g>
+    <rect x="1040" y="454" width="24" height="16" rx="7" fill="#1c242c" stroke="#33404c"/>
+
+    <g id="case-spot">
+      <rect x="1052" y="320" width="152" height="150" rx="5" fill="#171f27" stroke="#4a5664" stroke-width="2"/>
+      <rect x="1064" y="334" width="128" height="122" rx="3" fill="#0d1319" stroke="#33404c"/>
+      <circle cx="1128" cy="372" r="30" fill="#0b1015" stroke="#39434f"/>
+      <path d="M1098 372a30 30 0 0 1 60 0" stroke="#2b3641" stroke-width="2" fill="none"/>
+      <circle cx="1128" cy="372" r="6" fill="#39434f"/>
+      <circle cx="1128" cy="372" r="2" fill="#c2812a"/>
+      <rect x="1064" y="420" width="128" height="10" rx="2" fill="#20272f"/>
+      <circle cx="1180" cy="456" r="5" fill="#4ade80"/>
+      <text x="1066" y="314" font-family="monospace" font-size="10" fill="#68717e">PC / ВЕРСТАК</text>
+    </g>
+
+    <circle cx="598" cy="480" r="0"/>
+    <path d="M604 470c-12 20-14 46-6 70" stroke="#1b232b" stroke-width="3" fill="none"/>
+  </g>
+
+  <g id="lamp">
+    <path d="M950 0v84" stroke="#2b3540" stroke-width="3"/>
+    <path d="M898 118h104l-16 34H914z" fill="url(#gSteel)" stroke="#6d7a88"/>
+    <circle cx="950" cy="156" r="7" fill="#ffd9a0"/>
+    <path d="M912 152h76l-38 360h-0z" fill="url(#gLamp)" opacity=".10"/>
+    <ellipse cx="950" cy="492" rx="210" ry="46" fill="url(#gPool)"/>
+  </g>
+
+  <g id="solder">
+    <rect x="1288" y="500" width="296" height="18" rx="3" fill="url(#gWood)" stroke="#8a6a42"/>
+    <rect x="1302" y="518" width="14" height="140" fill="#2b2118"/>
+    <rect x="1556" y="518" width="14" height="140" fill="#2b2118"/>
+    <rect x="1316" y="452" width="96" height="48" rx="4" fill="#1c242c" stroke="#46525f"/>
+    <circle cx="1340" cy="476" r="11" fill="#0b1015" stroke="#39434f"/>
+    <rect x="1376" y="458" width="26" height="10" rx="2" fill="#c2812a"/>
+    <path d="M1436 500l26-58" stroke="#5b6672" stroke-width="5" stroke-linecap="round"/>
+    <path d="M1456 448l8 12" stroke="#c2812a" stroke-width="5" stroke-linecap="round"/>
+    <rect x="1488" y="470" width="66" height="30" rx="3" fill="#20272f" stroke="#3a4754"/>
+    <rect x="1470" y="484" width="14" height="16" fill="#2a333d"/>
+    <rect x="1400" y="486" width="60" height="14" rx="2" fill="#1a2a22" stroke="#2f5e42"/>
+    <text x="1318" y="440" font-family="monospace" font-size="10" fill="#68717e">ПАЯЛЬНАЯ СТАНЦИЯ</text>
+  </g>
+
+  <g id="parts">
+    <rect x="1600" y="250" width="300" height="310" fill="#141a21" stroke="#2b3540" stroke-width="2"/>
+    <path d="M1600 362h300M1600 464h300" stroke="#2b3540" stroke-width="4"/>
+    <rect x="1622" y="280" width="70" height="72" fill="#232b33" stroke="#3a4754"/>
+    <rect x="1708" y="290" width="92" height="62" fill="#2c2318" stroke="#4c3d29"/>
+    <rect x="1820" y="276" width="58" height="76" fill="#232b33" stroke="#3a4754"/>
+    <rect x="1622" y="384" width="120" height="70" fill="#2c2318" stroke="#4c3d29"/>
+    <rect x="1760" y="392" width="112" height="62" fill="#232b33" stroke="#3a4754"/>
+    <rect x="1622" y="476" width="252" height="52" fill="#1a222a" stroke="#323b47"/>
+    <text x="1638" y="507" font-family="monospace" font-size="11" fill="#68717e">Б/У · НА ЗАПЧАСТИ</text>
+    <rect x="1494" y="596" width="96" height="82" fill="#2c2318" stroke="#4c3d29"/>
+    <text x="1506" y="642" font-family="monospace" font-size="10" fill="#8a94a3">ЯЩИК</text>
+  </g>
+
+  <g id="door">
+    <rect x="2060" y="170" width="200" height="440" rx="4" fill="#1a222a" stroke="#39434f" stroke-width="3"/>
+    <rect x="2074" y="184" width="172" height="412" fill="#151c23"/>
+    <rect x="2094" y="208" width="132" height="96" fill="url(#gSky)" opacity=".8" stroke="#33404c"/>
+    <circle cx="2226" cy="400" r="7" fill="#c2812a"/>
+    <path d="M2060 170h200" stroke="#4a5664" stroke-width="4"/>
+    <circle cx="1990" cy="128" r="30" fill="#10161c" stroke="#39434f" stroke-width="3"/>
+    <path d="M1990 128v-16M1990 128l11 8" stroke="#8b98a6" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <g id="floorprops">
+    <ellipse cx="600" cy="706" rx="270" ry="40" fill="#10161c" opacity=".75"/>
+    <path d="M520 606h84l10 96h-104z" fill="#1b232b" stroke="#2b3540"/>
+    <rect x="508" y="606" width="108" height="14" rx="4" fill="#242d36"/>
+    <rect x="1950" y="600" width="70" height="64" fill="#2c2318" stroke="#4c3d29"/>
+    <rect x="1958" y="566" width="54" height="36" fill="#241d16" stroke="#42372a"/>
+  </g>
+
+  <g class="spot" data-spot="shop">
+    <rect class="ring" x="106" y="244" width="334" height="322" rx="6"/>
+    <rect class="pill" x="176" y="206" width="136" height="26" rx="13"/>
+    <text x="192" y="224">МАГАЗИН</text>
+    <rect x="106" y="244" width="334" height="322" fill="transparent"/>
+  </g>
+  <g class="spot" data-spot="bench">
+    <rect class="ring" x="598" y="300" width="680" height="272" rx="6"/>
+    <rect class="pill" x="1040" y="286" width="128" height="26" rx="13"/>
+    <text x="1056" y="304">ВЕРСТАК</text>
+    <rect x="598" y="300" width="680" height="272" fill="transparent"/>
+  </g>
+  <g class="spot" data-spot="solder">
+    <rect class="ring" x="1284" y="430" width="304" height="214" rx="6"/>
+    <rect class="pill" x="1352" y="396" width="164" height="26" rx="13"/>
+    <text x="1366" y="414">ПАЯЛЬНИК</text>
+    <rect x="1284" y="430" width="304" height="214" fill="transparent"/>
+  </g>
+  <g class="spot" data-spot="market">
+    <rect class="ring" x="1592" y="242" width="316" height="326" rx="6"/>
+    <rect class="pill" x="1652" y="208" width="176" height="26" rx="13"/>
+    <text x="1664" y="226">БАРАХОЛКА</text>
+    <rect x="1592" y="242" width="316" height="326" fill="transparent"/>
+  </g>
+  <g class="spot" data-spot="sell">
+    <rect class="ring" x="1486" y="588" width="114" height="98" rx="6"/>
+    <rect class="pill" x="1478" y="694" width="132" height="24" rx="12"/>
+    <text x="1492" y="711">ПРОДАТЬ</text>
+    <rect x="1482" y="586" width="122" height="100" fill="transparent"/>
+  </g>
+  <g class="spot" data-spot="door">
+    <rect class="ring" x="2052" y="164" width="216" height="448" rx="6"/>
+    <rect class="pill" x="2106" y="132" width="112" height="26" rx="13"/>
+    <text x="2122" y="150">ВЫЙТИ</text>
+    <rect x="2052" y="164" width="216" height="448" fill="transparent"/>
+  </g>
+</svg>
+
+        </div>
+        <div class="garage-nav">
+          <button id="walk-left" aria-label="Шаг влево">←</button>
+          <div class="gdots" id="gdots"></div>
+          <button id="walk-right" aria-label="Шаг вправо">→</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-build" class="screen hidden">
+      <div class="asm">
+        <aside class="panel guide">
+          <div class="gstep" id="asm-step">ЭТАП 1</div>
+          <h2 id="asm-title">—</h2>
+          <p class="small muted" id="asm-desc"></p>
+          <div class="howto small" id="asm-howto"></div>
+          <div class="asm-parts" id="asm-parts"></div>
+          <button id="asm-auto" class="ghost hidden" style="width:100%;margin-bottom:8px">Вкрутить все стойки</button>
+          <div class="guide-actions">
+            <button id="asm-back" class="ghost" disabled>Назад</button>
+            <button id="asm-next" class="primary">Дальше</button>
+          </div>
+          <p class="small muted" style="margin:10px 0 0">Пропущенный шаг никуда не денется: он всплывёт при запуске.</p>
+          <button id="asm-exit" class="ghost" style="width:100%;margin-top:8px">Сменить комплектующие</button>
+        </aside>
+        <div class="workbench">
+          <div class="gbar">
+            <span class="gbar-title">ГАРАЖ</span>
+            <span class="gbar-money" id="g-money">20 000 ₽</span>
+            <button class="gtool" data-ui="repair">Ремонт<i id="g-broken">0</i></button>
+            <button class="gtool" data-ui="market">Барахолка</button>
+            <button class="gtool" data-ui="sell">Продать</button>
+            <button class="gtool" data-ui="shop">Магазин</button>
+          </div>
+          <div class="scene-wrap">
+            <div class="toast" id="toast"></div>
+            <svg id="scene" class="scene" viewBox="0 0 1000 800" role="img" aria-label="Открытый корпус системного блока на верстаке">
+              <defs>
+                <linearGradient id="aCase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3540"/><stop offset="1" stop-color="#1b232c"/></linearGradient>
+                <linearGradient id="aPcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e4c38"/><stop offset="1" stop-color="#123025"/></linearGradient>
+                <linearGradient id="aMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cedb"/><stop offset="1" stop-color="#6f7d8c"/></linearGradient>
+              </defs>
+              <defs>
+                <linearGradient id="gCase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#161c23"/><stop offset="1" stop-color="#0c1014"/></linearGradient>
+                <linearGradient id="gPcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18382b"/><stop offset="1" stop-color="#0e2419"/></linearGradient>
+                <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab6c4"/><stop offset="1" stop-color="#5f6c7a"/></linearGradient>
+                <linearGradient id="gCopper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf9a5c"/><stop offset="1" stop-color="#8d5a2a"/></linearGradient>
+                <clipPath id="cpuClip"><rect x="252" y="162" width="72" height="72" rx="5"/></clipPath>
+              </defs>
+
+              <rect x="10" y="6" width="980" height="628" rx="18" fill="url(#aCase)" stroke="#2b343e"/>
+              <rect x="26" y="22" width="948" height="596" rx="11" fill="#151d26" stroke="#2b3540"/>
+              <text class="sc" x="42" y="44">MID TOWER · СТЕНКИ СНЯТЫ</text>
+
+              <circle cx="918" cy="118" r="38" fill="#0c1116" stroke="#242d36"/>
+              <circle cx="918" cy="118" r="30" fill="none" stroke="#1b232b"/>
+              <path d="M900 118h36M918 100v36" stroke="#1a222a"/>
+
+              <rect x="650" y="430" width="300" height="160" rx="8" fill="#0c1116" stroke="#222b34" stroke-dasharray="6 6"/>
+              <text class="sc" x="664" y="452">ОТСЕК БП</text>
+
+              <g id="holes"></g>
+
+              <g id="mb" class="off">
+                <rect x="80" y="80" width="520" height="340" rx="8" fill="url(#aPcb)" stroke="#2b5040"/>
+                <path d="M96 120h120M96 300h140M360 300h150M360 120h150" stroke="#ffffff" stroke-opacity=".03" stroke-width="2"/>
+                <rect x="236" y="146" width="104" height="104" rx="6" fill="#101814" stroke="#3c5c4c"/>
+                <rect x="244" y="154" width="88" height="88" rx="4" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="238" y="142">AM5 / LGA</text>
+                <g fill="#26332d">
+                  <rect x="452" y="126" width="14" height="162" rx="2" stroke="#33513f"/>
+                  <rect x="474" y="126" width="14" height="162" rx="2" stroke="#33513f"/>
+                  <rect x="496" y="126" width="14" height="162" rx="2" stroke="#33513f"/>
+                  <rect x="518" y="126" width="14" height="162" rx="2" stroke="#33513f"/>
+                </g>
+                <text class="sc" x="446" y="122">A1  A2  B1  B2</text>
+                <rect x="118" y="306" width="184" height="16" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="118" y="302">M.2_1</text>
+                <rect x="108" y="334" width="484" height="18" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <rect x="108" y="384" width="484" height="18" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="470" y="330">PCIe x16</text>
+                <text class="sc" x="470" y="380">PCIe x4</text>
+                <rect x="570" y="214" width="22" height="84" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="536" y="210">24-pin</text>
+                <rect x="176" y="86" width="52" height="18" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="176" y="80">EPS</text>
+                <rect x="358" y="138" width="38" height="14" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="358" y="132">CPU_FAN</text>
+                <rect x="452" y="402" width="72" height="16" rx="3" fill="#0b120f" stroke="#33513f"/>
+                <text class="sc" x="452" y="398">PANEL</text>
+              </g>
+
+              <g id="screws" class="off"></g>
+              <g id="g-stand"></g>
+              <g id="lever-wrap" class="off">
+                <g id="lever" class="act" data-act="lever">
+                  <rect x="337" y="152" width="16" height="92" rx="4" fill="#39434f" stroke="#8b98a6"/>
+                  <circle cx="345" cy="160" r="7" fill="#5f6c7a" stroke="#aab6c4"/>
+                </g>
+              </g>
+              <g id="g-cpu" class="off">
+                <rect x="252" y="162" width="72" height="72" rx="5" fill="url(#aMetal)" stroke="#4a5664"/>
+                <rect x="252" y="162" width="72" height="72" rx="5" fill="none" stroke="#7d8b9a" stroke-opacity=".5"/>
+                <path d="M258 168l10 0 0 10" stroke="#2a3542" stroke-width="2" fill="none"/>
+                <circle cx="296" cy="198" r="16" fill="none" stroke="#6d7b8a" stroke-opacity=".45"/>
+              </g>
+              <g id="g-cooler" class="off">
+                <circle cx="288" cy="198" r="86" fill="#10161c" stroke="#39434f" stroke-width="2"/>
+                <circle cx="288" cy="198" r="70" fill="#161d24" stroke="#2b3540"/>
+                <g stroke="#39434f" stroke-width="1.5">
+                  <path d="M288 132c26 18 26 114 0 132M288 132c-26 18-26 114 0 132M222 198c18 26 114 26 132 0M222 198c18-26 114-26 132 0"/>
+                </g>
+                <circle cx="288" cy="198" r="12" fill="#5f6c7a" stroke="#8b98a6"/>
+                <g id="cooler-screws"></g>
+              </g>
+              <g id="g-ram"></g>
+              <g id="g-ssd" class="off">
+                <rect x="118" y="297" width="184" height="26" rx="3" fill="#182029" stroke="#3b4854"/>
+                <rect x="124" y="300" width="172" height="20" rx="2" fill="#232d38"/>
+                <text class="sc" x="130" y="290">NVMe</text>
+                <g id="ssd-film" class="act" data-act="film">
+                  <rect x="300" y="294" width="26" height="18" rx="2" fill="#7a5a2a" stroke="#c2812a"/>
+                  <text class="sc" x="302" y="307" fill="#f0c48a">плёнка</text>
+                </g>
+                <g id="ssd-screw" class="act" data-act="m2screw">
+                  <circle cx="296" cy="314" r="7" fill="#39434f" stroke="#8b98a6"/>
+                  <path d="M292 314h8M296 310v8" stroke="#0d1115" stroke-width="1.5"/>
+                </g>
+              </g>
+              <g id="g-gpu" class="off">
+                <rect x="130" y="268" width="430" height="66" rx="5" fill="#151b22" stroke="#46525f"/>
+                <rect x="130" y="278" width="430" height="46" rx="3" fill="#1c242d"/>
+                <circle cx="196" cy="301" r="22" fill="#0d1319" stroke="#39434f"/>
+                <circle cx="196" cy="301" r="7" fill="#39434f"/>
+                <circle cx="330" cy="301" r="22" fill="#0d1319" stroke="#39434f"/>
+                <circle cx="330" cy="301" r="7" fill="#39434f"/>
+                <text class="sc" x="380" y="304">GPU</text>
+                <rect x="130" y="330" width="86" height="12" rx="2" fill="#c2812a" stroke="#8a5a20"/>
+                <g id="gpu-power" class="act" data-act="gpu-power">
+                  <rect x="516" y="282" width="30" height="16" rx="2" fill="#2a323c" stroke="#c2812a"/>
+                </g>
+                <g id="gpu-latch" class="act" data-act="gpulatch">
+                  <rect x="566" y="330" width="14" height="18" rx="2" fill="#39434f" stroke="#8b98a6"/>
+                </g>
+              </g>
+              <g id="g-psu" class="off">
+                <rect x="664" y="444" width="266" height="132" rx="6" fill="#141a21" stroke="#46525f"/>
+                <circle cx="716" cy="510" r="42" fill="#0b1015" stroke="#2b3540"/>
+                <circle cx="716" cy="510" r="33" fill="none" stroke="#222b34"/>
+                <path d="M694 510h44M716 488v44" stroke="#1c242c"/>
+                <text class="sc" x="770" y="500">PSU</text>
+                <g fill="#0b1015" stroke="#39434f">
+                  <rect x="850" y="470" width="64" height="14" rx="2"/>
+                  <rect x="850" y="492" width="48" height="14" rx="2"/>
+                  <rect x="850" y="514" width="48" height="14" rx="2"/>
+                </g>
+              </g>
+              <g id="g-cables"></g>
+              <g id="g-paste" clip-path="url(#cpuClip)"></g>
+
+              <rect x="0" y="656" width="1000" height="144" fill="#4a3522"/>
+              <rect x="0" y="656" width="1000" height="10" fill="#5a4126"/>
+              <rect x="0" y="790" width="1000" height="10" fill="#241a10"/>
+              <text class="sc" x="16" y="676" fill="#7d6a52">ВЕРСТАК · ДЕТАЛИ</text>
+              <g id="table-parts"></g>
+
+              <g id="zones">
+                <rect data-zone="board" x="58" y="58" width="564" height="384"/>
+                <rect data-zone="socket" x="226" y="136" width="124" height="124"/>
+                <rect data-zone="slot-A1" x="444" y="118" width="30" height="182"/>
+                <rect data-zone="slot-A2" x="466" y="118" width="30" height="182"/>
+                <rect data-zone="slot-B1" x="488" y="118" width="30" height="182"/>
+                <rect data-zone="slot-B2" x="510" y="118" width="30" height="182"/>
+                <rect data-zone="m2" x="110" y="290" width="206" height="46"/>
+                <rect data-zone="pcie-top" x="100" y="320" width="500" height="42"/>
+                <rect data-zone="pcie-bottom" x="100" y="370" width="500" height="42"/>
+                <rect data-zone="psu" x="650" y="428" width="300" height="164"/>
+                <rect data-zone="atx24" x="556" y="200" width="48" height="110"/>
+                <rect data-zone="eps" x="166" y="72" width="74" height="42"/>
+                <rect data-zone="cpu-fan" x="348" y="126" width="58" height="36"/>
+                <rect data-zone="panel" x="442" y="390" width="92" height="40"/>
+                <rect data-zone="gpu-power" id="zone-gpu-power" x="500" y="266" width="62" height="48"/>
+              </g>
+              <g id="ghost" pointer-events="none"></g>
+            </svg>
+          </div>
+          <div class="tray-head"><span>ДЕТАЛИ НА ВЕРСТАКЕ</span><span>клик — взять</span></div>
+          <div class="tray" id="tray"></div>
+          <p class="small muted" style="margin:0">Зажмите ЛКМ на детали и перетащите её в подсвеченный слот.</p>
+        </div>
+      </div>
+    </section>
+    <section id="screen-post" class="screen hidden">
+      <div class="post-wrap">
+        <div class="post-card">
+          <div class="post-top">
+            <div class="leds" id="post-leds"></div>
+            <div class="seven" id="post-code">00</div>
+          </div>
+          <span class="mono" style="color:var(--red);letter-spacing:.14em;font-size:11px">POST НЕ ЗАВЕРШЁН</span>
+          <h2 id="post-title">—</h2>
+          <p class="sym" id="post-sym"></p>
+          <details>
+            <summary>Что это значит (из руководства платы)</summary>
+            <p id="post-hint"></p>
+          </details>
+          <div class="post-actions">
+            <button class="primary" id="post-fix">Вернуться к корпусу</button>
+            <button class="ghost" id="post-retry">Запустить снова</button>
+          </div>
+        </div>
+        <p class="small muted" style="margin-top:14px;text-align:center">Попытка запуска: <span class="mono" id="post-attempt">1</span></p>
+      </div>
+    </section>
+
+    <section id="screen-bench" class="screen hidden">
+      <div class="bench">
+        <div>
+          <div class="metric">
+            <span class="mlabel" id="bench-mlabel">Результат</span>
+            <div class="mval" id="bench-mval">—</div>
+            <div class="msub" id="bench-msub"></div>
+            <div class="metric-row">
+              <div class="mini"><span>Процессор</span><b id="bench-temp">—</b></div>
+              <div class="mini"><span>Видеокарта</span><b id="bench-gtemp">—</b></div>
+              <div class="mini"><span>Питание</span><b id="bench-load">—</b></div>
+              <div class="mini"><span>ОЗУ / канал</span><b id="bench-ram">—</b></div>
+            </div>
+          </div>
+          <div class="debrief">
+            <h3>Журнал сборки</h3>
+            <ul id="debrief"></ul>
+          </div>
+        </div>
+        <div>
+          <div class="score-card">
+            <div class="score-head">
+              <div><div class="mono small muted">ОЦЕНКА СБОРКИ</div><b id="bench-score">0</b><span class="muted mono" style="font-size:14px">/100</span></div>
+              <span class="grade" id="bench-grade">—</span>
+            </div>
+            <ul class="crit" id="bench-crit"></ul>
+          </div>
+          <div class="bench-actions">
+            <button class="primary" id="bench-next">Следующий заказ</button>
+            <button class="ghost" id="bench-again">Собрать заново</button>
+          </div>
+          <p class="small muted" style="margin-top:12px">Рекорд по заказу сохраняется на этом компьютере.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="modal hidden" id="modal">
+    <div class="modal-card">
+      <button class="modal-x" id="modal-close" aria-label="Закрыть">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="sale-timer hidden" id="sale-timer">
+    <span class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">ПРОДАЖА</span>
+    <b id="sale-timer-price">—</b>
+    <div class="salebar"><i id="sale-timer-fill"></i></div>
+    <span class="mono" id="sale-timer-left">—</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CATS = [
+    {id:"cpu", name:"Процессор"},
+    {id:"board", name:"Плата"},
+    {id:"ram", name:"Память"},
+    {id:"cooler", name:"Кулер"},
+    {id:"gpu", name:"Видеокарта"},
+    {id:"psu", name:"Блок питания"},
+    {id:"case", name:"Корпус"},
+    {id:"ssd", name:"Накопитель"}
+  ];
+
+  var PARTS = [
+    {id:"cpu-5600g",cat:"cpu",name:"Ryzen 5 5600G",sub:"6 ядер / 12 потоков, встроенная графика",price:9500,socket:"AM4",tdp:65,igpu:true,work:38,gaming:30,specs:["AM4","6/12","65 Вт","iGPU"]},
+    {id:"cpu-r5-7600",cat:"cpu",name:"Ryzen 5 7600",sub:"6 ядер / 12 потоков, iGPU",price:19500,socket:"AM5",tdp:65,igpu:true,work:60,gaming:62,specs:["AM5","6/12","65 Вт","iGPU"]},
+    {id:"cpu-i5-13400f",cat:"cpu",name:"Core i5-13400F",sub:"10 ядер / 16 потоков, без графики",price:17500,socket:"LGA1700",tdp:65,igpu:false,work:55,gaming:58,specs:["LGA1700","10/16","65 Вт","без iGPU"]},
+    {id:"cpu-i5-14600k",cat:"cpu",name:"Core i5-14600K",sub:"14 ядер / 20 потоков",price:28000,socket:"LGA1700",tdp:125,igpu:true,work:68,gaming:70,specs:["LGA1700","14/20","125 Вт","iGPU"]},
+    {id:"cpu-r7-7800x3d",cat:"cpu",name:"Ryzen 7 7800X3D",sub:"8 ядер, 3D V-Cache",price:42000,socket:"AM5",tdp:120,igpu:true,work:62,gaming:88,specs:["AM5","8/16","120 Вт","iGPU"]},
+    {id:"cpu-i9-14900k",cat:"cpu",name:"Core i9-14900K",sub:"24 ядра / 32 потока",price:52000,socket:"LGA1700",tdp:253,igpu:true,work:95,gaming:92,specs:["LGA1700","24/32","253 Вт","iGPU"]},
+
+    {id:"mb-b550m",cat:"board",name:"B550M",sub:"AM4, DDR4, micro-ATX",price:8500,socket:"AM4",ddr:"DDR4",ff:"mATX",specs:["AM4","DDR4","mATX","PCIe 4.0"]},
+    {id:"mb-b650m",cat:"board",name:"B650M",sub:"AM5, DDR5, micro-ATX",price:13500,socket:"AM5",ddr:"DDR5",ff:"mATX",specs:["AM5","DDR5","mATX","PCIe 4.0"]},
+    {id:"mb-b760m",cat:"board",name:"B760M",sub:"LGA1700, DDR5, micro-ATX",price:12000,socket:"LGA1700",ddr:"DDR5",ff:"mATX",specs:["LGA1700","DDR5","mATX","PCIe 4.0"]},
+    {id:"mb-x670e",cat:"board",name:"X670E",sub:"AM5, DDR5, ATX, два M.2",price:27000,socket:"AM5",ddr:"DDR5",ff:"ATX",specs:["AM5","DDR5","ATX","PCIe 5.0"]},
+    {id:"mb-z790",cat:"board",name:"Z790",sub:"LGA1700, DDR5, ATX, разгон",price:30000,socket:"LGA1700",ddr:"DDR5",ff:"ATX",specs:["LGA1700","DDR5","ATX","PCIe 5.0"]},
+
+    {id:"ram-ddr4-16",cat:"ram",name:"DDR4-3200 16 ГБ",sub:"2 × 8 ГБ, CL16",price:4200,ddr:"DDR4",gb:16,sticks:2,specs:["DDR4","2×8 ГБ","3200 МГц"]},
+    {id:"ram-ddr5-32",cat:"ram",name:"DDR5-6000 32 ГБ",sub:"2 × 16 ГБ, EXPO",price:8800,ddr:"DDR5",gb:32,sticks:2,specs:["DDR5","2×16 ГБ","6000 МГц"]},
+    {id:"ram-ddr5-64",cat:"ram",name:"DDR5-5600 64 ГБ",sub:"2 × 32 ГБ",price:20500,ddr:"DDR5",gb:64,sticks:2,specs:["DDR5","2×32 ГБ","5600 МГц"]},
+
+    {id:"cool-tower160",cat:"cooler",name:"Башня 160 мм",sub:"4 теплотрубки, 120 мм вентилятор",price:2800,height:160,capacity:150,rad:0,specs:["160 мм","150 Вт","120 мм"]},
+    {id:"cool-tower170",cat:"cooler",name:"Башня 170 мм",sub:"6 теплотрубок, два вентилятора",price:5200,height:170,capacity:220,rad:0,specs:["170 мм","220 Вт","2×120 мм"]},
+    {id:"cool-aio240",cat:"cooler",name:"СЖО 240 мм",sub:"Радиатор 240, помпа на сокете",price:11500,height:55,capacity:280,rad:240,specs:["радиатор 240","280 Вт","помпа"]},
+
+    {id:"gpu-4060",cat:"gpu",name:"RTX 4060-класс",sub:"8 ГБ, 244 мм",price:38000,len:244,tdp:115,conn:"8pin",vram:8,perf:62,specs:["244 мм","115 Вт","8-pin","8 ГБ"]},
+    {id:"gpu-4070",cat:"gpu",name:"RTX 4070-класс",sub:"12 ГБ, 244 мм",price:58000,len:244,tdp:200,conn:"8pin",vram:12,perf:80,specs:["244 мм","200 Вт","8-pin","12 ГБ"]},
+    {id:"gpu-4080",cat:"gpu",name:"RTX 4080-класс",sub:"16 ГБ, 310 мм",price:115000,len:310,tdp:320,conn:"12vhpwr",vram:16,perf:92,specs:["310 мм","320 Вт","12VHPWR","16 ГБ"]},
+    {id:"gpu-4090",cat:"gpu",name:"RTX 4090-класс",sub:"24 ГБ, 336 мм",price:175000,len:336,tdp:450,conn:"12vhpwr",vram:24,perf:100,specs:["336 мм","450 Вт","12VHPWR","24 ГБ"]},
+
+    {id:"psu-450",cat:"psu",name:"БП 450 Вт",sub:"80+ Bronze, без 12VHPWR",price:4200,watts:450,conns:["8pin"],specs:["450 Вт","8-pin","24-pin"]},
+    {id:"psu-650",cat:"psu",name:"БП 650 Вт",sub:"80+ Bronze, два PCIe",price:6800,watts:650,conns:["8pin"],specs:["650 Вт","2×8-pin","24-pin"]},
+    {id:"psu-850",cat:"psu",name:"БП 850 Вт ATX 3.0",sub:"80+ Gold, 12VHPWR",price:12500,watts:850,conns:["8pin","12vhpwr"],specs:["850 Вт","12VHPWR","Gold"]},
+    {id:"psu-1000",cat:"psu",name:"БП 1000 Вт ATX 3.0",sub:"80+ Gold, 12VHPWR",price:17500,watts:1000,conns:["8pin","12vhpwr"],specs:["1000 Вт","12VHPWR","Gold"]},
+
+    {id:"case-mini",cat:"case",name:"Mini mATX",sub:"Компактный, без радиаторов СЖО",price:4500,boards:["mATX"],maxGpu:300,maxCooler:160,radiators:[],specs:["mATX","GPU 300 мм","кулер 160 мм"]},
+    {id:"case-mid",cat:"case",name:"Mid Tower ATX",sub:"Сетка спереди, три вентилятора",price:8500,boards:["ATX","mATX"],maxGpu:360,maxCooler:170,radiators:[240,280],specs:["ATX/mATX","GPU 360 мм","кулер 170 мм"]},
+    {id:"case-cube",cat:"case",name:"Cube mATX",sub:"Низкий, тесный, один вентилятор",price:3200,boards:["mATX"],maxGpu:280,maxCooler:155,radiators:[],specs:["mATX","GPU 280 мм","кулер 155 мм"]},
+
+    {id:"ssd-1t",cat:"ssd",name:"M.2 NVMe 1 ТБ",sub:"PCIe 4.0, радиатор в комплекте",price:7000,gb:1000,specs:["M.2","PCIe 4.0","1 ТБ"]},
+    {id:"ssd-2t",cat:"ssd",name:"M.2 NVMe 2 ТБ",sub:"PCIe 4.0, радиатор в комплекте",price:12500,gb:2000,specs:["M.2","PCIe 4.0","2 ТБ"]}
+  ];
+
+  var ORDERS = [
+    {id:"office",lvl:"Заказ 1 · базовый",name:"Тихий офис",budget:45000,
+     brief:"ПК для документов, браузера и 1С. Дискретная карта не нужна, корпус компактный, главное — тишина.",
+     req:["Вывод изображения","Уложиться в 45 000 ₽","Кулер не слабее TDP процессора"]},
+    {id:"gaming",lvl:"Заказ 2 · средний",name:"Игровой ПК",budget:135000,
+     brief:"Сборка под 1440p: стабильные 100+ FPS в тяжёлых играх, 32 ГБ памяти, нормальный продув корпуса.",
+     req:["Видеокарта класса RTX 4070 и выше","32 ГБ ОЗУ","Уложиться в 135 000 ₽"]},
+    {id:"ws",lvl:"Заказ 3 · сложный",name:"Рабочая станция",budget:270000,
+     brief:"Рендер и 3D: 64 ГБ ОЗУ, 16 ГБ видеопамяти, процессор для многопоточных задач.",
+     req:["64 ГБ ОЗУ","16 ГБ видеопамяти","Многопоточный CPU (уровень ≥ 80)"]}
+  ];
+
+  var state = {
+    screen:"orders",
+    order:null,
+    picks:{},
+    cat:"cpu",
+    attempts:0,
+    faults:[],
+    result:null,
+    money:20000,
+    cond:"new",
+    picksCond:{},
+    inv:{},
+    fixed:{},
+    quality:{},
+    spent:0,
+    advance:0,
+    iron:false,
+    driver:false,
+    spare:[],
+    hasPackage:false
+  };
+
+  var mem = {};
+  function loadStore(){
+    try{ var raw = localStorage.getItem("sborka-pk-v1"); return raw ? JSON.parse(raw) : {}; }
+    catch(e){ return mem; }
+  }
+  function saveStore(data){
+    try{ localStorage.setItem("sborka-pk-v1", JSON.stringify(data)); }catch(e){ mem = data; }
+  }
+
+  function $(sel,root){ return (root||document).querySelector(sel); }
+  function $$(sel,root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+  function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
+  function plural(n,a,b,c){
+    n = Math.abs(n) % 100; var n1 = n % 10;
+    if(n > 10 && n < 20) return c;
+    if(n1 > 1 && n1 < 5) return b;
+    if(n1 === 1) return a;
+    return c;
+  }
+  function partById(id){ for(var i=0;i<PARTS.length;i++) if(PARTS[i].id === id) return PARTS[i]; return null; }
+  function orderById(id){ for(var i=0;i<ORDERS.length;i++) if(ORDERS[i].id === id) return ORDERS[i]; return null; }
+  function selected(){
+    var out = {};
+    for(var i=0;i<CATS.length;i++){ var c = CATS[i].id; if(state.picks[c]) out[c] = partById(state.picks[c]); }
+    return out;
+  }
+  function used(){
+    return totalCart();
+  }
+  function loadWatts(s){
+    if(!s.cpu) return 0;
+    var w = s.cpu.tdp * 1.2;
+    if(s.gpu) w += s.gpu.tdp * 1.2;
+    return Math.round(w + 60);
+  }
+  function goalRam(){ return state.order === "gaming" ? 32 : state.order === "ws" ? 64 : 0; }
+  function goalGpu(){ return state.order === "gaming" ? 78 : 0; }
+  function goalCpu(){ return state.order === "ws" ? 80 : 0; }
+
+  function analyze(){
+    var s = selected(), blocking = [], tips = [];
+    if(s.cpu && s.board && s.cpu.socket !== s.board.socket){
+      blocking.push("Сокет не совпадает: процессор " + s.cpu.socket + ", плата " + s.board.socket + " — физически не встанет.");
+    }
+    if(s.ram && s.board && s.ram.ddr !== s.board.ddr){
+      blocking.push("Память " + s.ram.ddr + " не подходит к плате " + s.board.ddr + ": ключ в слоте другой.");
+    }
+    if(s.board && s.case && s.case.boards.indexOf(s.board.ff) === -1){
+      blocking.push("Плата " + s.board.ff + " не помещается в корпус: он рассчитан на " + s.case.boards.join(" / ") + ".");
+    }
+    if(s.gpu && s.case && s.gpu.len > s.case.maxGpu){
+      blocking.push("Видеокарта " + s.gpu.len + " мм не встанет в корпус с лимитом " + s.case.maxGpu + " мм.");
+    }
+    if(s.cooler && s.case){
+      if(s.cooler.rad){
+        if(s.case.radiators.indexOf(s.cooler.rad) === -1) blocking.push("Радиатор " + s.cooler.rad + " мм некуда крепить в этом корпусе.");
+      } else if(s.cooler.height > s.case.maxCooler){
+        blocking.push("Кулер высотой " + s.cooler.height + " мм не закроется: лимит корпуса " + s.case.maxCooler + " мм.");
+      }
+    }
+    if(s.gpu && s.psu){
+      if(s.gpu.conn === "12vhpwr" && s.psu.conns.indexOf("12vhpwr") === -1){
+        blocking.push("Видеокарте нужен 12VHPWR, а у блока питания " + s.psu.watts + " Вт такого выхода нет.");
+      }
+      var load = loadWatts(s);
+      if(s.psu.watts < load) blocking.push("Мощности не хватает: нагрузка " + load + " Вт, блок питания " + s.psu.watts + " Вт.");
+      else if(s.psu.watts < Math.ceil(load * 1.3 / 50) * 50) tips.push("Запас по питанию небольшой: " + s.psu.watts + " Вт при нагрузке " + load + " Вт.");
+    }
+    if(!s.gpu && s.cpu && !s.cpu.igpu) blocking.push("Нет вывода изображения: у процессора нет встроенной графики, видеокарта не выбрана.");
+    if(s.cooler && s.cpu && !s.cooler.rad && s.cooler.capacity < s.cpu.tdp){
+      tips.push("Кулер на " + s.cooler.capacity + " Вт не удержит " + s.cpu.tdp + " Вт: под нагрузкой будет троттлинг.");
+    }
+    if(!s.gpu && s.cpu && s.cpu.igpu) tips.push("Дискретной карты нет — изображение пойдёт со встроенной графики процессора.");
+    if(!s.gpu && goalGpu()) tips.push("Заказ требует дискретную видеокарту, а она не выбрана.");
+    if(s.ram && s.ram.gb < goalRam()) tips.push("Для заказа нужно " + goalRam() + " ГБ памяти, выбрано " + s.ram.gb + " ГБ.");
+    if(s.gpu && s.gpu.perf < goalGpu()) tips.push("Заказ просит видеокарту уровня " + goalGpu() + ", у выбранной — " + s.gpu.perf + ".");
+    if(s.cpu && s.cpu.work < goalCpu()) tips.push("Процессору не хватает многопоточной производительности для этого заказа.");
+    var ord = state.order ? orderById(state.order) : null;
+    if(ord){
+      var u = used(), b = ord.budget;
+      if(u > b) blocking.unshift("Перебор бюджета на " + fmt(u - b) + " ₽: заказ столько не стоит.");
+    }
+    return {blocking:blocking, tips:tips};
+  }
+
+  function showScreen(name){
+    state.screen = name;
+    var map = {orders:"screen-orders",config:"screen-config",garage:"screen-garage",build:"screen-build",post:"screen-post",bench:"screen-bench"};
+    for(var k in map){ var el = document.getElementById(map[k]); if(el) el.classList.toggle("hidden", k !== name); }
+    window.scrollTo(0,0);
+  }
+
+  function updateTop(){
+    var o = state.order ? orderById(state.order) : null;
+    $("#top-order").textContent = state.order === "sandbox" ? "Гараж" : (o ? o.name : "Сборка");
+    var data = loadStore(), best = 0;
+    for(var k in data) if(data.hasOwnProperty(k) && data[k] > best) best = data[k];
+    $("#top-best").textContent = best ? best + "/100" : "—";
+  }
+
+  function renderOrders(){
+    var data = loadStore();
+    $("#orders").innerHTML = ORDERS.map(function(o){
+      var best = data[o.id] || 0;
+      return '<button class="order" id="order-' + o.id + '" data-order="' + o.id + '">' +
+        (best ? '<span class="best">рекорд ' + best + '</span>' : '') +
+        '<span class="lvl">' + o.lvl + '</span>' +
+        '<span class="oname">' + o.name + '</span>' +
+        '<span class="obrief">' + o.brief + '</span>' +
+        '<span class="ometa"><span class="price">' + fmt(o.budget) + ' ₽</span><span class="go">Открыть →</span></span>' +
+      '</button>';
+    }).join("");
+  }
+
+  function startOrder(id){
+    var o = orderById(id);
+    state.money += o.budget;
+    state.advance = o.budget;
+    state.order = id; state.picks = {}; state.cat = "cpu";
+    state.picksCond = {}; state.inv = {}; state.fixed = {}; state.quality = {};
+    state.spent = 0; state.cond = "new";
+    state.attempts = 0; state.faults = []; state.result = null;
+    $("#cfg-lvl").textContent = o.lvl;
+    $("#cfg-title").textContent = o.name;
+    $("#cfg-brief").textContent = o.brief;
+    $("#cfg-req").innerHTML = o.req.map(function(r){ return "<li>" + r + "</li>"; }).join("");
+    $("#budget-total").textContent = fmt(o.budget) + " ₽";
+    renderCats(); renderConfig(); updateTop(); showScreen("config");
+  }
+
+  function renderCats(){
+    $("#cats").innerHTML = CATS.map(function(c){
+      var dot = state.picks[c.id] ? '<span class="dot" aria-hidden="true"></span>' : '';
+      return '<button class="cat" role="tab" data-cat="' + c.id + '" aria-selected="' + (state.cat === c.id) + '">' + c.name + dot + '</button>';
+    }).join("");
+  }
+
+  function renderParts(){
+    $("#parts").innerHTML = PARTS.filter(function(p){ return p.cat === state.cat; }).map(function(p){
+      var on = state.picks[p.cat] === p.id;
+      var used = state.cond === "used";
+      var price = used ? Math.round(p.price * 0.45) : p.price;
+      var wasUsed = on && state.picksCond[p.cat] === "used";
+      return '<button class="part" data-part="' + p.id + '" aria-pressed="' + on + '">' +
+        '<span class="part-top"><b>' + p.name + (wasUsed ? '<span class="badge-use">Б/У</span>' : '') + '</b><span class="price">' + fmt(price) + ' ₽</span></span>' +
+        '<span class="sub">' + (used ? "б/у, требует ремонта — " : "") + p.sub + '</span>' +
+        '<span class="chips">' + p.specs.map(function(x){ return '<span class="chip">' + x + '</span>'; }).join("") + '</span>' +
+      '</button>';
+    }).join("");
+  }
+
+  function updateBuildBtn(a){
+    var req = CATS.filter(function(c){ return c.id !== "gpu"; });
+    var chosen = req.filter(function(c){ return !!state.picks[c.id]; }).length;
+    var full = chosen === req.length;
+    var ok = full && a.blocking.length === 0;
+    var btn = $("#build-btn");
+    var total = totalCart();
+    if(ok && total > state.money){
+      btn.setAttribute("aria-disabled", "true");
+      btn.textContent = "Не хватает " + fmt(total - state.money) + " ₽";
+      return;
+    }
+    btn.setAttribute("aria-disabled", ok ? "false" : "true");
+    btn.textContent = full ? (ok ? "Оплатить и забрать в гараж" : "Сначала устраните несовместимость") : "В корзине " + chosen + " из " + req.length;
+  }
+
+  function renderTools(){
+    var t = el("tools"); if(!t) return;
+    var list = [
+      {id:"driver", name:"Отвёртка крестовая", price:1200, own:!!state.driver},
+      {id:"iron", name:"Паяльник 65 Вт", price:4500, own:!!state.iron}
+    ];
+    t.innerHTML = list.map(function(x){
+      return '<div class="tool"><span>' + x.name + '</span>' +
+        (x.own ? '<b>есть</b>' : '<button data-tool="' + x.id + '"' + (state.money >= x.price ? '' : ' disabled') + '>' + fmt(x.price) + ' ₽</button>') + '</div>';
+    }).join("");
+  }
+  function buyTool(id){
+    var price = id === "driver" ? 1200 : 4500;
+    if(state.money < price){ toast("Не хватает денег"); return; }
+    state.money -= price;
+    if(id === "driver") state.driver = true; else state.iron = true;
+    updateMoney(); renderConfig();
+  }
+  function toolPrompt(id){
+    var price = id === "driver" ? 1200 : 4500;
+    if(state.money < price){ toast("Нужна отвёртка, но денег не хватает"); return; }
+    openModal('<h2>Нужен инструмент</h2><p class="small muted">Без крестовой отвёртки винты не затянуть.</p>' +
+      '<button class="primary" id="tool-buy">Купить за ' + fmt(price) + ' ₽</button>');
+    el("tool-buy").onclick = function(){ buyTool(id); closeModal(); };
+  }  function renderConfig(){
+    if(!state.order) state.order = "sandbox";
+    var a = analyze();
+    var m = document.getElementById("shop-money");
+    if(m) m.textContent = moneyLabel(state.money);
+    var own = document.getElementById("shop-owned");
+    if(own){
+      own.innerHTML = CATS.map(function(c){
+        var it = state.owned[c.id], p = it ? partById(it.id) : null;
+        return "<li>" + c.name + ": <b style='color:var(--text);font-weight:600'>" + (p ? p.name + (it.cond === "used" ? " · Б/У" : "") : "не куплено") + "</b></li>";
+      }).join("");
+    }
+    var count = document.getElementById("compat-count");
+    if(count){
+      if(a.blocking.length){
+        count.textContent = a.blocking.length + " " + plural(a.blocking.length, "блокирующая проблема", "блокирующие проблемы", "блокирующих проблем");
+        count.className = "bad";
+      } else { count.textContent = "Совместимость в порядке"; count.className = "ok"; }
+    }
+    var all = a.blocking.concat(a.tips);
+    var first = document.getElementById("compat-first");
+    if(first) first.textContent = all.length ? all[0] : "";
+    var list = document.getElementById("compat-list");
+    if(list) list.innerHTML = all.slice(1).map(function(x){
+      return '<li class="' + (a.blocking.indexOf(x) >= 0 ? "block" : "tip") + '">' + x + '</li>';
+    }).join("");
+    renderCats(); renderParts(); renderTools();
+    var bb = document.getElementById("build-btn");
+    if(bb){ bb.textContent = "В гараж"; bb.setAttribute("aria-disabled", "false"); }
+    updateMoney();
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  var HOLE = [[104,104],[340,104],[576,104],[104,396],[340,396],[576,396]];
+  var CS = [[232,142],[344,142],[232,254],[344,254]];
+  var SLOT_X = {A1:452,A2:474,B1:496,B2:518};
+
+  function svgEl(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    if(attrs) for(var k in attrs) if(attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]);
+    if(parent) parent.appendChild(e);
+    return e;
+  }
+
+  var ASM_DEFS = [
+    {id:"board",title:"Плата в корпусе",desc:"Перетащите материнскую плату из лотка в корпус, затем затяните винты.",
+     howto:"Плата ложится на стойки разъёмами к задней стенке. После установки <b>затяните шесть винтов</b>, иначе плата прогнётся при подключении кабелей."},
+    {id:"cpu",title:"Процессор",desc:"Процессор входит в сокет по ключу, без усилия. Затем опускается прижимной рычаг.",
+     howto:"Перетащите процессор <b>в сокет</b> и нажмите на <b>рычаг</b> справа от него. Треугольник на процессоре должен совпасть с меткой на сокете."},
+    {id:"paste",title:"Термопаста",desc:"Паста наносится на крышку процессора тонким слоем и разойдётся под давлением кулера.",
+     howto:"Перетащите тюбик на процессор и <b>проведите мышью</b> по крышке. Слишком мало — будет перегрев, слишком много — выдавится на края."},
+    {id:"ram",title:"Оперативная память",desc:"Модули вставляются в слоты до щелчка. Два модуля ставятся в разные каналы.",
+     howto:"Перетащите оба модуля в слоты. Затем <b>нажмите на каждый модуль</b> — защёлки должны закрыться. Для двух каналов нужны слоты A2 и B2."},
+    {id:"cooler",title:"Кулер",desc:"Кулер ставится на процессор, винты затягиваются крест-накрест, вентилятор подключается к плате.",
+     howto:"Перетащите кулер на процессор, <b>затяните четыре винта</b> (лучше крест-накрест) и подключите кабель вентилятора к <b>CPU_FAN</b>."},
+    {id:"m2",title:"Накопитель M.2",desc:"Накопитель вставляется в слот под углом и фиксируется винтом. Радиатор закрывает его сверху.",
+     howto:"Перетащите M.2 в слот, <b>закрутите винт</b> и снимите защитную <b>плёнку</b> с термопрокладки радиатора."},
+    {id:"gpu",title:"Видеокарта",desc:"Карта идёт в верхний слот PCIe x16, защёлка закрывается, питание подключается отдельно.",
+     howto:"Перетащите карту в <b>слот PCIe</b>, закройте <b>защёлку</b> и подключите <b>питание</b> к разъёму на торце карты."},
+    {id:"psu",title:"Блок питания",desc:"Осталось поставить БП и соединить его с платой и корпусом.",
+     howto:"Перетащите БП в отсек, затем подключите <b>24-pin</b> на плату, <b>8-pin EPS</b> на процессор и <b>POWER SW</b> с передней панели."}
+  ];
+
+  var asm = null;
+  function newAsm(){
+    return {step:0, board:false, standoffs:[], screws:[], cpu:false, lever:false,
+      pasteMode:false, dots:[], ram:[], cooler:false, coolScrews:[], fan:false,
+      ssd:false, ssdScrew:false, film:true, gpu:null, gpuLatched:false, gpuPower:false,
+      psu:false, c24:false, eps:false, front:false};
+  }
+  function asmSteps(){
+    return ASM_DEFS.filter(function(st){ return !(st.id === "gpu" && !selected().gpu); });
+  }
+  function stepIndex(id){
+    var list = asmSteps();
+    for(var i=0;i<list.length;i++) if(list[i].id === id) return i;
+    return 0;
+  }
+  function el(id){ return document.getElementById(id); }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("#toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2200);
+  }
+
+  function slotTaken(slot){
+    for(var i=0;i<asm.ram.length;i++) if(asm.ram[i].slot === slot) return true;
+    return false;
+  }
+
+  function trayItems(){
+    var s = selected(), st = asmSteps()[asm.step].id, items = [];
+    if(st === "board") items.push({id:"mb",name:"Материнская плата",sub:s.board ? s.board.name : "",ico:"MB"});
+    if(st === "cpu") items.push({id:"cpu",name:s.cpu ? s.cpu.name : "Процессор",sub:"сокет " + (s.cpu ? s.cpu.socket : ""),ico:"CPU"});
+    if(st === "paste") items.push({id:"paste",name:"Термопаста",sub:"туба, 1 г",ico:"TIM"});
+    if(st === "ram"){
+      items.push({id:"ram0",name:"Модуль 1",sub:(s.ram ? s.ram.ddr : "") + " · в слот",ico:"RAM"});
+      items.push({id:"ram1",name:"Модуль 2",sub:(s.ram ? s.ram.ddr : "") + " · в слот",ico:"RAM"});
+    }
+    if(st === "cooler"){
+      items.push({id:"cooler",name:"Кулер",sub:"основание с пастой снизу",ico:"COOL"});
+      items.push({id:"fan",name:"Кабель вентилятора",sub:"4-pin → CPU_FAN",ico:"FAN"});
+    }
+    if(st === "m2") items.push({id:"ssd",name:"M.2 NVMe",sub:"с радиатором",ico:"SSD"});
+    if(st === "gpu"){
+      items.push({id:"gpu",name:s.gpu ? s.gpu.name : "Видеокарта",sub:"PCIe x16",ico:"GPU"});
+      items.push({id:"gpupower",name:s.gpu && s.gpu.conn === "12vhpwr" ? "12VHPWR" : "8-pin PCIe",sub:"питание карты",ico:"PWR"});
+    }
+    if(st === "psu"){
+      items.push({id:"psu",name:"Блок питания",sub:(s.psu ? s.psu.watts + " Вт" : ""),ico:"PSU"});
+      items.push({id:"c24",name:"24-pin",sub:"основное питание платы",ico:"24p"});
+      items.push({id:"eps",name:"8-pin EPS",sub:"питание процессора",ico:"EPS"});
+      items.push({id:"front",name:"POWER SW",sub:"кнопка передней панели",ico:"SW"});
+    }
+    return items;
+  }
+
+  function usedItem(id){
+    if(id === "mb") return asm.board;
+    if(id === "cpu") return asm.cpu;
+    if(id === "paste") return asm.pasteMode;
+    if(id === "ram0" || id === "ram1") return asm.ram.some(function(r){ return r.unit === id; });
+    if(id === "cooler") return asm.cooler;
+    if(id === "fan") return asm.fan;
+    if(id === "ssd") return asm.ssd;
+    if(id === "gpu") return !!asm.gpu;
+    if(id === "gpupower") return asm.gpuPower;
+    if(id === "psu") return asm.psu;
+    if(id === "c24") return asm.c24;
+    if(id === "eps") return asm.eps;
+    if(id === "front") return asm.front;
+    return false;
+  }
+
+  function renderPartsPanel(){
+    var host = el("asm-parts");
+    if(!host) return;
+    if(asm && asm.packed){ host.innerHTML = ""; return; }
+    var items = trayItems();
+    if(!items.length){
+      host.innerHTML = '<div class="small muted">На этом шаге детали не нужны — работайте в корпусе.</div>';
+      return;
+    }
+    host.innerHTML = items.map(function(it){
+      var used = usedItem(it.id);
+      return '<button class="asm-part' + (used ? ' done' : '') + '" data-partbtn="' + it.id + '">' +
+        '<b>' + it.name + '</b><span>' + (used ? 'установлено' : 'перетащить →') + '</span></button>';
+    }).join("");
+  }
+
+  function renderTableParts(){
+    var g = el("table-parts"); if(!g) return;
+    g.innerHTML = "";
+    if(!asm || asm.packed) return;
+    var items = trayItems().filter(function(it){ return !usedItem(it.id); });
+    var names = {mb:"ПЛАТА", cpu:"CPU", paste:"ПАСТА", ram0:"RAM 1", ram1:"RAM 2", cooler:"КУЛЕР", fan:"FAN", ssd:"M.2", gpu:"GPU", gpupower:"ПИТАНИЕ", psu:"БП", c24:"24-pin", eps:"EPS", front:"POWER SW"};
+    var n = items.length;
+    items.forEach(function(it, i){
+      var x = 500 + (i - (n - 1) / 2) * 200;
+      var grp = svgEl("g", {class:"act", "data-tablepart": it.id, transform:"translate(" + x + ",780)"}, g);
+      var w = 150, h = 74;
+      if(it.id === "mb"){ w = 200; h = 90; }
+      else if(it.id === "cpu"){ w = 66; h = 66; }
+      else if(it.id === "paste"){ w = 28; h = 96; }
+      else if(it.id === "ram0" || it.id === "ram1"){ w = 26; h = 124; }
+      else if(it.id === "cooler"){ w = 120; h = 120; }
+      else if(it.id === "ssd"){ w = 150; h = 28; }
+      else if(it.id === "gpu"){ w = 230; h = 58; }
+      else if(it.id === "psu"){ w = 160; h = 84; }
+      else if(it.id === "fan" || it.id === "c24" || it.id === "eps" || it.id === "front" || it.id === "gpupower"){ w = 44; h = 44; }
+      var R = function(x,y,ww,hh,f,s,rx){ svgEl("rect",{x:x,y:y,width:ww,height:hh,rx:rx||3,fill:f,stroke:s||"#0b1015","stroke-width":1.5}, grp); };
+      if(it.id === "mb"){
+        R(-w/2,-h,w,h,"#1d4a37","#3f7a5e",4);
+        R(-w/2+14,-h+14,36,36,"#12271d","#356b50",3);
+        for(var k=0;k<4;k++) R(-w/2+64+k*12,-h+10,7,52,"#0f241a","#2f5a45",2);
+        R(-w/2+10,-h+58,w-20,7,"#0f241a","#2f5a45",2);
+        R(-w/2+10,-h+70,w-70,7,"#0f241a","#2f5a45",2);
+      } else if(it.id === "cpu"){
+        R(-w/2,-h,w,h,"#c3cedb","#e6edf5",3);
+        svgEl("path",{d:"M" + (-w/2+7) + " " + (-h+7) + "h9v9", stroke:"#5c6a78","stroke-width":2,fill:"none"}, grp);
+      } else if(it.id === "ram0" || it.id === "ram1"){
+        R(-w/2,-h,w,h,"#24303c","#4a5664",2);
+        for(var f=0;f<6;f++) R(-w/2+3,-h+8+f*18,w-6,9,"#33404c","#43505e",1);
+      } else if(it.id === "gpu"){
+        R(-w/2,-h,w,h,"#12181f","#46525f",5);
+        svgEl("circle",{cx:-w/2+44,cy:-h/2,r:h/2-8,fill:"#0b1015",stroke:"#39434f"},grp);
+        svgEl("circle",{cx:w/2-44,cy:-h/2,r:h/2-8,fill:"#0b1015",stroke:"#39434f"},grp);
+        R(-w/2+10,-4,w/2,6,"#c2812a","#8a5a20",1);
+      } else if(it.id === "psu"){
+        R(-w/2,-h,w,h,"#161c23","#4a5664",4);
+        svgEl("circle",{cx:-w/4,cy:-h/2,r:h/2-10,fill:"#0b1015",stroke:"#39434f"},grp);
+        svgEl("circle",{cx:-w/4,cy:-h/2,r:4,fill:"#39434f"},grp);
+        R(w/2-46,-h+12,36,8,"#0b1015","#39434f",2);
+        R(w/2-46,-h+26,36,8,"#0b1015","#39434f",2);
+      } else if(it.id === "ssd"){
+        R(-w/2,-h,w,h,"#1d4a37","#3f7a5e",3);
+        R(-w/2+6,-4,26,6,"#c2a24a","#8a6f2a",1);
+      } else if(it.id === "cooler"){
+        svgEl("circle",{cx:0,cy:-h/2,r:w/2,fill:"#1b232b",stroke:"#6b7889","stroke-width":2},grp);
+        svgEl("circle",{cx:0,cy:-h/2,r:w/3,fill:"none",stroke:"#39434f"},grp);
+        for(var b=0;b<6;b++){
+          var a=b*Math.PI/3;
+          svgEl("path",{d:"M0 " + (-h/2) + "L" + (Math.cos(a)*w/3) + " " + (-h/2+Math.sin(a)*w/3), stroke:"#39434f","stroke-width":2},grp);
+        }
+        svgEl("circle",{cx:0,cy:-h/2,r:4,fill:"#5f6c7a"},grp);
+      } else {
+        R(-w/2,-h,w,h,"#20272f","#6b7889",3);
+        R(-8,-h-4,16,10,"#c2812a","#8a5a20",2);
+      }
+      var t = svgEl("text", {x:0, y:20, "text-anchor":"middle", "font-family":"monospace", "font-size":13, fill:"#f7d9a8"}, grp);
+      t.textContent = names[it.id] || it.name;
+    });
+  }
+
+  function renderTray(){
+    if(asm && asm.packed){ $("#tray").innerHTML = '<span class="empty">Коробка ещё не распакована.</span>'; return; }
+    var items = trayItems();
+    if(!items.length){ $("#tray").innerHTML = '<span class="empty">На этом шаге из лотка ничего не нужно — работайте в корпусе.</span>'; return; }
+    $("#tray").innerHTML = items.map(function(it){
+      var used = usedItem(it.id);
+      var cat = catForItem(it.id);
+      var badge = cat && catBroken(cat) ? '<span class="badge-use">ремонт</span>' : (cat && catTrash(cat) ? '<span class="badge-use">сгорела</span>' : '');
+      return '<div class="tchip' + (used ? ' used' : '') + '" data-drag="' + it.id + '">' +
+        '<span class="ico">' + it.ico + '</span>' +
+        '<span><b>' + it.name + badge + '</b><small>' + it.sub + '</small></span>' +
+      '</div>';
+    }).join("");
+  }
+
+  function activeZones(){
+    var st = asmSteps()[asm.step].id;
+    if(st === "board") return ["board"];
+    if(st === "cpu" || st === "paste") return ["socket"];
+    if(st === "cooler") return ["socket","cpu-fan"];
+    if(st === "ram") return ["slot-A1","slot-A2","slot-B1","slot-B2"];
+    if(st === "m2") return ["m2"];
+    if(st === "gpu") return ["pcie-top","pcie-bottom","gpu-power"];
+    if(st === "psu") return ["psu","atx24","eps","panel"];
+    return [];
+  }
+
+  function renderHoles(){
+    var g = el("holes"); g.innerHTML = "";
+    if(asm.board){ g.classList.add("off"); return; }
+    g.classList.remove("off");
+    var st = asmSteps()[asm.step].id;
+    HOLE.forEach(function(h,i){
+      var done = asm.standoffs.indexOf(i) >= 0;
+      var c = svgEl("circle", {cx:h[0], cy:h[1], r:8, fill: done ? "url(#aMetal)" : "#0a0e12",
+        stroke: done ? "#7d8b9a" : "#39434f", "stroke-width": done ? 1 : 1.5}, g);
+      if(!done){
+        svgEl("circle", {cx:h[0], cy:h[1], r:3, fill:"#05080a"}, g);
+        if(st === "standoffs"){ c.setAttribute("class","act pulse"); c.setAttribute("data-act","hole-" + i); }
+      }
+    });
+  }
+
+  function renderScrews(){
+    var g = el("screws"); g.innerHTML = "";
+    if(!asm.board){ g.classList.add("off"); return; }
+    var st = asmSteps()[asm.step].id;
+    var show = st === "board";
+    g.classList.toggle("off", !show);
+    HOLE.forEach(function(h,i){
+      var done = asm.screws.indexOf(i) >= 0;
+      var grp = svgEl("g", {class: done ? "" : (show ? "act pulse" : "")}, g);
+      if(show) grp.setAttribute("data-act","screw-" + i);
+      svgEl("circle", {cx:h[0], cy:h[1], r:7, fill: done ? "url(#aMetal)" : "#1a222b", stroke: done ? "#8b98a6" : "#4a5664"}, grp);
+      svgEl("path", {d:"M" + (h[0]-3) + " " + h[1] + "h6M" + h[0] + " " + (h[1]-3) + "v6", stroke: done ? "#3b4550" : "#6d7b8a", "stroke-width":1.4}, grp);
+    });
+  }
+
+  function renderRam(){
+    var g = el("g-ram"); g.innerHTML = "";
+    asm.ram.forEach(function(r){
+      var x = SLOT_X[r.slot];
+      var grp = svgEl("g", {class:"act", "data-act":"press-" + r.slot}, g);
+      var lift = r.latched ? 0 : -5;
+      svgEl("rect", {x:x, y:126 + lift, width:16, height:162, rx:2, fill:"#2c3b4c", stroke: r.latched ? "#5d6f84" : "#c2812a"}, grp);
+      svgEl("rect", {x:x+3, y:138 + lift, width:10, height:120, rx:1, fill:"#18222c"}, grp);
+      svgEl("rect", {x:x-2, y:118 + lift, width:20, height:8, rx:2, fill: r.latched ? "#39434f" : "#c2812a"}, grp);
+      svgEl("rect", {x:x-2, y:288 + lift, width:20, height:8, rx:2, fill: r.latched ? "#39434f" : "#c2812a"}, grp);
+    });
+  }
+
+  function renderPaste(){
+    var g = el("g-paste"); g.innerHTML = "";
+    asm.dots.forEach(function(p){ svgEl("circle", {cx:p.x, cy:p.y, r:7, fill:"#8f8f8f", opacity:.92}, g); });
+  }
+
+  function renderCables(){
+    var g = el("g-cables"); g.innerHTML = "";
+    function line(d, color, w){ svgEl("path", {d:d, stroke:color, "stroke-width":w || 5, fill:"none",
+      "stroke-linecap":"round", opacity:.9}, g); }
+    if(asm.c24) line("M700 468 C 660 400, 628 330, 586 262", "#c2812a");
+    if(asm.eps) line("M764 468 C 650 300, 420 128, 206 98", "#c2812a");
+    if(asm.front) line("M58 604 C 140 566, 320 470, 488 410", "#5a6a7d", 4);
+    if(asm.gpuPower){
+      var s = selected();
+      var color = s.gpu && s.gpu.conn === "12vhpwr" ? "#aab6c4" : "#c2812a";
+      line("M830 468 C 780 400, 660 340, 536 " + (asm.gpu === "bottom" ? 352 : 302), color);
+    }
+  }
+
+  function renderScene(){
+    var s = selected();
+    el("mb").classList.toggle("off", !asm.board);
+    el("g-cpu").classList.toggle("off", !asm.cpu);
+    el("g-cooler").classList.toggle("off", !asm.cooler);
+    el("g-ssd").classList.toggle("off", !asm.ssd);
+    el("g-psu").classList.toggle("off", !asm.psu);
+
+    var lever = el("lever");
+    if(lever) lever.setAttribute("transform", asm.lever ? "rotate(-32 340 160)" : "rotate(0 340 160)");
+
+    var cs = el("cooler-screws"); if(cs) cs.innerHTML = "";
+    if(asm.cooler && cs){
+      CS.forEach(function(p,i){
+        var done = asm.coolScrews.indexOf(i) >= 0;
+        var grp = svgEl("g", {class: done ? "" : "act pulse", "data-act":"cscrew-" + i}, cs);
+        svgEl("circle", {cx:p[0], cy:p[1], r:8, fill: done ? "url(#aMetal)" : "#1a222b", stroke: done ? "#8b98a6" : "#4a5664"}, grp);
+        svgEl("path", {d:"M" + (p[0]-3.5) + " " + p[1] + "h7M" + p[0] + " " + (p[1]-3.5) + "v7", stroke: done ? "#3b4550" : "#6d7b8a", "stroke-width":1.4}, grp);
+      });
+    }
+
+    var film = el("ssd-film"); if(film) film.classList.toggle("off", !asm.film);
+    var screw = el("ssd-screw"); if(screw) screw.classList.toggle("off", asm.ssdScrew);
+
+    var gpu = el("g-gpu");
+    if(asm.gpu){
+      gpu.classList.remove("off");
+      gpu.setAttribute("transform", asm.gpu === "bottom" ? "translate(0,50)" : "translate(0,0)");
+    } else gpu.classList.add("off");
+
+    var lat = el("gpu-latch");
+    if(lat) lat.setAttribute("transform", asm.gpuLatched ? "rotate(24 566 348)" : "rotate(0 566 348)");
+
+    var z = el("zone-gpu-power");
+    if(z) z.setAttribute("y", asm.gpu === "bottom" ? 332 : 282);
+
+    renderHoles(); renderScrews(); renderRam(); renderPaste(); renderCables(); renderTableParts();
+
+    var hot = activeZones();
+    var dz = held ? defaultZone(held) : null;
+    $$("[data-zone]").forEach(function(zr){
+      var z = zr.getAttribute("data-zone");
+      zr.classList.toggle("hot", hot.indexOf(z) >= 0);
+      zr.classList.toggle("hint", z === dz);
+    });
+
+    var st = asmSteps()[asm.step].id;
+    var lw = el("lever-wrap");
+    if(lw) lw.classList.toggle("off", !(asm.cpu && !asm.lever));
+  }
+
+  function renderAsm(){
+    if(asm && asm.packed){
+      el("asm-step").textContent = "ГАРАЖ";
+      el("asm-title").textContent = "Посылка";
+      el("asm-desc").textContent = "Курьер привёз заказ. Коробка стоит на верстаке, корпус ждёт.";
+      el("asm-howto").innerHTML = "Нажмите <b>«Забрать посылку»</b> — детали перейдут на верстак, и можно начинать сборку.";
+      el("asm-next").textContent = "Забрать посылку";
+      el("asm-back").disabled = true;
+      renderTray(); renderScene();
+      return;
+    }
+    var list = asmSteps();
+    if(asm.step >= list.length) asm.step = list.length - 1;
+    if(asm.step < 0) asm.step = 0;
+    var st = list[asm.step];
+    el("asm-step").textContent = "Этап " + (asm.step + 1) + " из " + list.length;
+    el("asm-title").textContent = st.title;
+    el("asm-desc").textContent = st.desc;
+    el("asm-howto").innerHTML = st.howto;
+    el("asm-next").textContent = asm.step === list.length - 1 ? "Подать питание" : "Дальше";
+    var back = el("asm-back");
+    if(back) back.disabled = asm.step === 0;
+    var auto = el("asm-auto");
+    if(auto) auto.classList.toggle("hidden", !(st.id === "standoffs" && asm.standoffs.length < 6));
+    renderPartsPanel(); renderTray(); renderScene();
+  }
+
+  function startBuild(){
+    asm = newAsm();
+    asm.packed = false;
+    asm.standoffs = [0,1,2,3,4,5];
+    state.hasPackage = false;
+    state.attempts = 0;
+    state.faults = [];
+    renderAsm();
+    showScreen("build");
+  }
+
+  function accepts(id, zone){
+    var s = selected();
+    if(!asm.board && id !== "mb") return false;
+    if(id === "mb") return zone === "board" && !asm.board;
+    if(id === "cpu") return zone === "socket" && !asm.cpu;
+    if(id === "paste") return zone === "socket" && asm.cpu && !asm.pasteMode;
+    if(id === "ram0" || id === "ram1"){
+      if(zone.indexOf("slot-") !== 0) return false;
+      if(asm.ram.some(function(r){ return r.unit === id; })) return false;
+      return !slotTaken(zone.split("-")[1]);
+    }
+    if(id === "cooler") return zone === "socket" && asm.cpu && !asm.cooler;
+    if(id === "fan") return zone === "cpu-fan" && asm.cooler && !asm.fan;
+    if(id === "ssd") return zone === "m2" && !asm.ssd;
+    if(id === "gpu") return (zone === "pcie-top" || zone === "pcie-bottom") && !asm.gpu;
+    if(id === "gpupower") return zone === "gpu-power" && !!asm.gpu && !asm.gpuPower;
+    if(id === "psu") return zone === "psu" && !asm.psu;
+    if(id === "c24") return zone === "atx24" && !asm.c24;
+    if(id === "eps") return zone === "eps" && !asm.eps;
+    if(id === "front") return zone === "panel" && !asm.front;
+    return false;
+  }
+
+  function place(id, zone){
+    var s = selected();
+    if(id === "mb"){ asm.board = true; toast("Плата легла на стойки — затяните винты"); }
+    else if(id === "cpu"){ asm.cpu = true; toast("Процессор в сокете — опустите рычаг"); }
+    else if(id === "paste"){ asm.pasteMode = true; toast("Проведите мышью по крышке процессора"); }
+    else if(id === "ram0" || id === "ram1"){
+      var slot = zone.split("-")[1];
+      asm.ram.push({unit:id, slot:slot, latched:false});
+      toast("Модуль в слоте " + slot + " — нажмите на него до щелчка");
+    }
+    else if(id === "cooler"){ asm.cooler = true; toast("Кулер на процессоре — затяните винты"); }
+    else if(id === "fan"){ asm.fan = true; toast("Вентилятор подключён к CPU_FAN"); }
+    else if(id === "ssd"){ asm.ssd = true; toast("Накопитель в слоте — закрутите винт"); }
+    else if(id === "gpu"){ asm.gpu = zone === "pcie-top" ? "top" : "bottom"; toast("Карта вставлена — закройте защёлку"); }
+    else if(id === "gpupower"){ asm.gpuPower = true; toast("Питание видеокарты подключено"); }
+    else if(id === "psu"){ asm.psu = true; toast("Блок питания установлен"); }
+    else if(id === "c24"){ asm.c24 = true; toast("24-pin подключён"); }
+    else if(id === "eps"){ asm.eps = true; toast("EPS подключён"); }
+    else if(id === "front"){ asm.front = true; toast("POWER SW подключён"); }
+    renderAsm();
+  }
+
+  var drag = null, dragMoved = false, dragSX = 0, dragSY = 0, justDragged = 0;
+  function beginDrag(id, ev){
+    drag = {id:id};
+    dragMoved = false;
+    dragSX = ev.clientX; dragSY = ev.clientY;
+    held = id;
+    ghostFor(id);
+    moveGhost(ev);
+    renderScene();
+    ev.preventDefault();
+  }
+  function moveGhost(ev){
+    var p = scenePoint(ev);
+    el("ghost").setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
+    if(drag && !dragMoved && (Math.abs(ev.clientX - dragSX) > 5 || Math.abs(ev.clientY - dragSY) > 5)) dragMoved = true;
+  }
+  function ghostFor(id){
+    var g = el("ghost"); g.innerHTML = "";
+    var w = 130, h = 54, label = "";
+    if(id === "mb"){ w = 300; h = 190; label = "плата"; }
+    else if(id === "cpu"){ w = 80; h = 80; label = "CPU"; }
+    else if(id === "paste"){ w = 46; h = 90; label = "паста"; }
+    else if(id === "ram0" || id === "ram1"){ w = 32; h = 170; label = "RAM"; }
+    else if(id === "cooler"){ w = 170; h = 170; label = "кулер"; }
+    else if(id === "ssd"){ w = 180; h = 34; label = "M.2"; }
+    else if(id === "gpu"){ w = 320; h = 90; label = "GPU"; }
+    else if(id === "psu"){ w = 240; h = 120; label = "БП"; }
+    else if(id === "fan" || id === "gpupower" || id === "c24" || id === "eps" || id === "front"){ w = 70; h = 40; label = "кабель"; }
+    svgEl("rect", {x:-w/2, y:-h/2, width:w, height:h, rx:8, fill:"rgba(240,166,60,.10)",
+      stroke:"#f0a63c", "stroke-dasharray":"6 5", "stroke-width":1.5}, g);
+    var t = svgEl("text", {x:0, y:4, "text-anchor":"middle", fill:"#f0c48a",
+      "font-family":"ui-monospace,Consolas,monospace", "font-size":13}, g);
+    t.textContent = label;
+  }
+  function beginDrag(id, ev){
+    drag = {id:id};
+    ghostFor(id);
+    moveGhost(ev);
+    ev.preventDefault();
+  }
+  function moveGhost(ev){
+    var p = scenePoint(ev);
+    el("ghost").setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
+  }
+  function endDrag(ev){
+    if(!drag) return;
+    var id = drag.id;
+    if(dragMoved) justDragged = Date.now();
+    drag = null;
+    held = null;
+    renderScene();
+    el("ghost").innerHTML = "";
+    var cat = catForItem(id);
+    if(cat && catTrash(cat)){ toast("Деталь сгорела при пайке — в сборку её не поставить"); return; }
+    if(cat && catBroken(cat)){ toast("Сначала почините деталь паяльником в гараже"); return; }
+    if(!asm.board && id !== "mb"){ toast("Сначала установите материнскую плату"); return; }
+    var best = null, bestD = Infinity, anyHit = false;
+    $$("[data-zone]").forEach(function(zr){
+      var r = zr.getBoundingClientRect();
+      var inside = ev.clientX >= r.left - 8 && ev.clientX <= r.right + 8 && ev.clientY >= r.top - 8 && ev.clientY <= r.bottom + 8;
+      if(!inside) return;
+      anyHit = true;
+      var zone = zr.getAttribute("data-zone");
+      if(!accepts(id, zone)) return;
+      var d = Math.pow(ev.clientX - (r.left + r.width / 2), 2) + Math.pow(ev.clientY - (r.top + r.height / 2), 2);
+      if(d < bestD){ bestD = d; best = zone; }
+    });
+    if(best){ place(id, best); return; }
+    if(anyHit) toast("Сюда эта деталь не подходит");
+  }
+
+  function addPaste(p){
+    if(p.x < 252 || p.x > 324 || p.y < 162 || p.y > 234) return;
+    var last = asm.dots[asm.dots.length - 1];
+    if(last && Math.sqrt(Math.pow(last.x - p.x, 2) + Math.pow(last.y - p.y, 2)) < 3) return;
+    if(asm.dots.length > 320) return;
+    asm.dots.push({x:p.x, y:p.y});
+    svgEl("circle", {cx:p.x, cy:p.y, r:7, fill:"#8f8f8f", opacity:.92}, el("g-paste"));
+  }
+  function pasteCoverage(){
+    var cells = {};
+    asm.dots.forEach(function(p){
+      var gx = Math.floor((p.x - 252) / 6), gy = Math.floor((p.y - 162) / 6);
+      for(var dx=-1;dx<=1;dx++) for(var dy=-1;dy<=1;dy++){
+        var x = gx + dx, y = gy + dy;
+        if(x >= 0 && x < 12 && y >= 0 && y < 12) cells[x + ":" + y] = 1;
+      }
+    });
+    return Math.min(1, Object.keys(cells).length / 144);
+  }
+
+  function defaultZone(id){
+    if(id === "mb") return "board";
+    if(id === "cpu") return "socket";
+    if(id === "paste") return "socket";
+    if(id === "cooler") return "socket";
+    if(id === "fan") return "cpu-fan";
+    if(id === "ssd") return "m2";
+    if(id === "gpu") return "pcie-top";
+    if(id === "gpupower") return "gpu-power";
+    if(id === "psu") return "psu";
+    if(id === "c24") return "atx24";
+    if(id === "eps") return "eps";
+    if(id === "front") return "panel";
+    if(id === "ram0" || id === "ram1"){
+      var order = ["A2","B2","A1","B1"], i;
+      for(i=0;i<order.length;i++) if(!slotTaken(order[i])) return "slot-" + order[i];
+    }
+    return null;
+  }
+
+  function autoPaste(){
+    asm.pasteMode = true;
+    asm.dots = [];
+    for(var r=0; r<4; r++){
+      for(var a=0; a<8; a++){
+        asm.dots.push({x: 288 + Math.cos(a * Math.PI / 4) * 8 * r, y: 198 + Math.sin(a * Math.PI / 4) * 8 * r});
+      }
+    }
+    renderPaste();
+  }
+
+  var held = null;
+  function pickUp(id){
+    if(!asm || asm.packed) return;
+    if(usedItem(id)){ toast("Эта деталь уже установлена"); return; }
+    var cat = catForItem(id);
+    if(cat && catTrash(cat)){ toast("Деталь сгорела при пайке"); return; }
+    if(cat && catBroken(cat)){ toast("Сначала почините деталь паяльником"); return; }
+    if(!asm.board && id !== "mb"){ toast("Сначала установите материнскую плату"); return; }
+    held = id;
+    toast("Деталь в руках — щёлкните по слоту в корпусе");
+    renderAsm();
+  }  function quickPlace(id){
+    if(!asm || asm.packed) return;
+    var cat = catForItem(id);
+    if(cat && catTrash(cat)){ toast("Деталь сгорела при пайке — в сборку её не поставить"); return; }
+    if(cat && catBroken(cat)){ toast("Сначала почините деталь паяльником в гараже"); return; }
+    if(!asm.board && id !== "mb"){ toast("Сначала установите материнскую плату"); return; }
+    if(usedItem(id)){ return; }
+    var zone = defaultZone(id);
+    if(!zone || !accepts(id, zone)){ toast("Эту деталь сейчас ставить некуда"); return; }
+    place(id, zone);
+    if(id === "mb"){
+      for(var i=0;i<6;i++) if(asm.screws.indexOf(i) < 0) asm.screws.push(i);
+    }
+    if(id === "cpu") asm.lever = true;
+    if(id === "ram0" || id === "ram1"){
+      asm.ram.forEach(function(r){ if(r.unit === id) r.latched = true; });
+    }
+    if(id === "cooler") asm.coolScrews = [0,3,1,2];
+    if(id === "ssd"){ asm.ssdScrew = true; asm.film = false; }
+    if(id === "gpu") asm.gpuLatched = true;
+    if(id === "paste") autoPaste();
+    renderAsm();
+  }
+
+  function asmFaults(){
+    var a = asm, s = selected(), out = [];
+    function F(stepId, o){ o.stepId = stepId; out.push({stepId: stepId, fault: o}); }
+
+    if(!a.psu){
+      F("psu", {halt:true, code:"—", led:"", title:"Блок питания не установлен",
+        note:"В корпусе нет БП: плата не получает даже дежурного питания.",
+        sym:"Кнопка питания не даёт никакой реакции. Внутри корпуса пусто.",
+        hint:"Проверьте, установлен ли блок питания в отсек.", weight:2});
+    } else if(!a.front){
+      F("psu", {halt:true, code:"—", led:"", title:"Не подключена кнопка питания",
+        note:"Цепь POWER SW разомкнута: плата не получает команду включения.",
+        sym:"При нажатии на кнопку ничего не происходит. Подсветка платы горит.",
+        hint:"Проверьте контакты POWER SW передней панели.", weight:1});
+    } else if(!a.c24){
+      F("psu", {halt:true, code:"00", led:"", title:"Нет 24-pin ATX",
+        note:"Плата без основного питания не запускается.",
+        sym:"Вентиляторы дёргаются и останавливаются, POST не начинается.",
+        hint:"Проверьте основной разъём 24-pin на плате.", weight:2});
+    } else if(!a.eps){
+      F("psu", {halt:true, code:"00", led:"CPU", title:"Нет 8-pin EPS",
+        note:"Процессорное питание не подключено, плата держит защиту.",
+        sym:"Кулеры крутятся, POST не начинается, горит индикатор CPU.",
+        hint:"Индикатор CPU при исправном процессоре часто означает отсутствие EPS.", weight:2});
+    }
+
+    if(a.standoffs.length < 6 || a.screws.length < 6){
+      F("standoffs", {halt:true, code:"00", led:"", title:"Плата не притянута",
+        note:"Без стоек и винтов плата прогибается, контакт в слотах нестабилен.",
+        sym:"Плата запускается через раз: подсветка есть, POST не начинается.",
+        hint:"Проверьте крепление платы и посадку разъёмов.", weight:1});
+    }
+
+    if(!a.cpu){
+      F("cpu", {halt:true, code:"00", led:"CPU", title:"Процессор не установлен",
+        note:"Сокет пуст: плате нечего инициализировать.",
+        sym:"POST не стартует, горит индикатор CPU.", hint:"Проверьте посадку процессора.", weight:2});
+    } else if(!a.lever){
+      F("cpu", {halt:true, code:"00", led:"CPU", title:"Рычаг сокета не опущен",
+        note:"Прижимная рамка не зафиксировала процессор, контакт не по всем площадкам.",
+        sym:"Индикатор CPU, POST не начинается.", hint:"Проверьте фиксацию процессора рычагом.", weight:2});
+    }
+
+    var latched = a.ram.filter(function(r){ return r.latched; });
+    if(!latched.length){
+      F("ram", {halt:true, code:"55", led:"DRAM", title:"Память не установлена",
+        note:"Ни один модуль не вставлен до щелчка.", sym:"POST останавливается на коде 55, горит DRAM LED.",
+        hint:"Код 55 — ошибка тренировки памяти.", weight:2});
+    }
+
+    if(!a.cooler){
+      F("cooler", {halt:true, code:"CPU Fan", led:"CPU", title:"Кулер не установлен",
+        note:"Плата не видит вентилятор процессора и останавливает старт.",
+        sym:"POST останавливается с сообщением CPU Fan Error.", hint:"Разъём CPU_FAN должен быть занят.", weight:1});
+    } else {
+      if(a.coolScrews.length < 4){
+        F("cooler", {temp:9, title:"Кулер прижат неравномерно",
+          note:"Затянуты не все винты: часть крышки процессора контактирует плохо.", weight:0.5});
+      } else {
+        var o = a.coolScrews;
+        var d1 = o[0], d2 = o[1];
+        var diagonal = (d1 === 0 && d2 === 3) || (d1 === 3 && d2 === 0) || (d1 === 1 && d2 === 2) || (d1 === 2 && d2 === 1);
+        if(!diagonal) F("cooler", {temp:4, title:"Винты затянуты по кругу",
+          note:"Кулер перекошен: затягивать нужно крест-накрест.", weight:0.5});
+      }
+      if(!a.fan){
+        F("cooler", {halt:true, code:"CPU Fan", led:"CPU", title:"Вентилятор не подключён",
+          note:"Плата не видит оборотов кулера и останавливает загрузку защитой.",
+          sym:"POST останавливается с сообщением CPU Fan Error. Кулер не вращается.",
+          hint:"Разъём CPU_FAN должен быть занят.", weight:1});
+      }
+    }
+
+    if(!a.ssd){
+      F("m2", {halt:true, code:"A0", led:"BOOT", title:"Нет накопителя",
+        note:"Плата не находит загрузочный диск.", sym:"POST проходит, но загрузка останавливается: «Reboot and select proper Boot device».",
+        hint:"Индикатор BOOT: проверьте посадку M.2.", weight:2});
+    } else if(!a.ssdScrew){
+      F("m2", {halt:true, code:"A0", led:"BOOT", title:"Накопитель не закреплён",
+        note:"Без винта контакт пропадает при нагреве — плата перестаёт видеть диск.",
+        sym:"«Reboot and select proper Boot device».", hint:"Проверьте фиксацию M.2 винтом.", weight:2});
+    } else if(a.film){
+      F("m2", {temp:2, title:"Плёнка под радиатором M.2",
+        note:"Накопитель перегревается и сбрасывает скорость.", weight:0.5});
+    }
+
+    if(s.gpu){
+      if(!a.gpu){
+        F("gpu", {halt:true, code:"b2", led:"VGA", title:"Видеокарта не установлена",
+          note:"Карта куплена, но в слоте её нет.", sym:"Нет изображения, горит VGA LED.",
+          hint:"VGA LED: плата не обнаружила видеокарту.", weight:2});
+      } else {
+        if(!a.gpuLatched){
+          F("gpu", {halt:true, code:"b2", led:"VGA", title:"Карта не защёлкнута",
+            note:"Карта выходит из слота, контакт нестабилен.", sym:"Нет изображения, горит VGA LED.",
+            hint:"Проверьте посадку в слот и защёлку.", weight:2});
+        }
+        if(!a.gpuPower){
+          F("gpu", {halt:true, code:"—", led:"VGA", title:"Нет питания видеокарты",
+            note:"Карта не запускается без дополнительного питания.",
+            sym:"На экране сообщение платы: подключите кабели питания PCIe. Горит VGA LED.",
+            hint:"Видеокарте не хватает мощности по дополнительному разъёму.", weight:1});
+        }
+        if(a.gpu === "bottom"){
+          F("gpu", {perf:0.85, title:"Карта в слоте x4",
+            note:"Нижний слот длинный, но распаян на четыре линии: пропускная способность ниже.", weight:0.5});
+        }
+      }
+    }
+
+    var cov = pasteCoverage();
+    if(a.cpu && cov < 0.3){
+      F("paste", {temp:26, title:"Нет термоинтерфейса", note:"Паста почти не нанесена: между крышкой и кулером воздух.", weight:1});
+    } else if(a.dots.length > 90){
+      F("paste", {temp:7, title:"Слишком много пасты", note:"Излишки выдавило на края, слой неравномерный.", weight:0.5});
+    }
+
+    var slots = latched.map(function(r){ return r.slot; });
+    var singleChannel = latched.length < 2 ||
+      (slots.length === 2 && (slots.indexOf("A1") >= 0 && slots.indexOf("A2") >= 0 || slots.indexOf("B1") >= 0 && slots.indexOf("B2") >= 0));
+    if(singleChannel && latched.length){
+      F("ram", {perf:0.88, title:"Одноканальный режим",
+        note:"Модули стоят в одном канале или установлен только один модуль: пропускная способность ниже.", weight:1});
+    }
+
+    return out;
+  }
+
+  function tryPower(){
+    state.faults = asmFaults();
+    var halt = state.faults.filter(function(f){ return f.fault.halt; })[0];
+    state.attempts++;
+    if(halt){ renderPost(halt); showScreen("post"); }
+    else { renderBench(); showScreen("bench"); }
+  }
+
+  function renderPost(halt){
+    var leds = [
+      {id:"CPU", on:halt.fault.led === "CPU"},
+      {id:"DRAM", on:halt.fault.led === "DRAM"},
+      {id:"VGA", on:halt.fault.led === "VGA"},
+      {id:"BOOT", on:halt.fault.led === "BOOT"}
+    ];
+    el("post-leds").innerHTML = leds.map(function(l){
+      return '<span class="led' + (l.on ? " on" : "") + '"><i></i>' + l.id + '</span>';
+    }).join("");
+    el("post-code").textContent = halt.fault.code;
+    el("post-title").textContent = halt.fault.title;
+    el("post-sym").textContent = halt.fault.sym;
+    el("post-hint").textContent = halt.fault.hint;
+    el("post-attempt").textContent = state.attempts;
+  }
+
+  function jumpToFault(){
+    var halt = state.faults.filter(function(f){ return f.fault.halt; })[0];
+    if(halt) asm.step = stepIndex(halt.stepId);
+    renderAsm();
+    showScreen("build");
+  }
+
+  function goalChecks(s){
+    var out = [];
+    if(state.order === "office"){
+      out.push({text:"Вывод изображения", ok: !!(s.gpu || (s.cpu && s.cpu.igpu))});
+      out.push({text:"Бюджет 45 000 ₽", ok: used() <= 45000});
+      out.push({text:"Кулер не слабее TDP", ok: !!(s.cooler && s.cooler.capacity >= s.cpu.tdp)});
+    } else if(state.order === "gaming"){
+      out.push({text:"Видеокарта класса ≥ 78", ok: !!(s.gpu && s.gpu.perf >= 78)});
+      out.push({text:"32 ГБ ОЗУ", ok: !!(s.ram && s.ram.gb >= 32)});
+      out.push({text:"Бюджет 135 000 ₽", ok: used() <= 135000});
+    } else {
+      out.push({text:"64 ГБ ОЗУ", ok: !!(s.ram && s.ram.gb >= 64)});
+      out.push({text:"16 ГБ видеопамяти", ok: !!(s.gpu && s.gpu.vram >= 16)});
+      out.push({text:"CPU уровня ≥ 80", ok: !!(s.cpu && s.cpu.work >= 80)});
+    }
+    return out;
+  }
+
+  function renderBench(){
+    var s = selected(), a = asm;
+    var faults = state.faults.filter(function(f){ return !f.fault.halt; });
+    var cap = (a.cooler && s.cooler) ? s.cooler.capacity : 60;
+    var temp = 42 + Math.max(0, s.cpu.tdp - cap) * 0.55;
+    faults.forEach(function(f){ if(f.fault.temp) temp += f.fault.temp; });
+    temp = Math.round(temp);
+    var gtemp = s.gpu ? Math.round(58 + (s.gpu.tdp > 300 ? 18 : 7) + (s.case.id === "case-mid" ? 0 : 8)) : null;
+
+    var perfMul = 1;
+    faults.forEach(function(f){ if(f.fault.perf) perfMul *= f.fault.perf; });
+    for(var qc in state.quality) if(state.quality.hasOwnProperty(qc)) perfMul *= (0.94 + 0.06 * state.quality[qc]);
+    var throttle = temp >= 95;
+    if(throttle) perfMul *= 0.85;
+
+    var metric, mlabel, msub;
+    if(state.order === "gaming"){
+      metric = Math.round(s.gpu.perf * 1.9 * perfMul);
+      mlabel = "FPS в 1440p, высокие";
+      msub = s.gpu.name + " · средний FPS по трём сценам";
+    } else if(state.order === "office"){
+      metric = Math.round((s.cpu.work * 8 + (s.ram ? s.ram.gb * 1.5 : 0)) * perfMul);
+      mlabel = "Балл в офисных задачах";
+      msub = "Документы, браузер, 1С · выше — лучше";
+    } else {
+      metric = Math.round(s.cpu.work * 6.5 * perfMul);
+      mlabel = "Балл рендера";
+      msub = "Многопоточный рендер · выше — лучше";
+    }
+
+    el("bench-mlabel").textContent = mlabel;
+    el("bench-mval").innerHTML = metric + "";
+    el("bench-msub").textContent = msub + (throttle ? " · троттлинг снизил результат" : "");
+    el("bench-temp").textContent = temp + " °C";
+    el("bench-temp").className = temp >= 95 ? "hot" : "";
+    el("bench-gtemp").textContent = gtemp ? gtemp + " °C" : "нет карты";
+    el("bench-gtemp").className = (gtemp && gtemp >= 85) ? "hot" : "";
+    var load = loadWatts(s);
+    el("bench-load").textContent = load + " / " + (s.psu ? s.psu.watts : 0) + " Вт";
+    var sticks = a.ram.length;
+    el("bench-ram").textContent = (s.ram ? s.ram.gb + " ГБ" : "—") + (faults.some(function(f){ return /Одноканальный/.test(f.fault.title); }) ? " · 1 канал" : " · 2 канала");
+
+    var faultWeight = 0;
+    faults.forEach(function(f){ faultWeight += f.fault.weight || 1; });
+
+    var crit = [
+      {label:"Сборка без ошибок", val: Math.max(0, Math.round(40 - 8 * faultWeight)), max:40},
+      {label:"Температуры", val: Math.max(0, Math.round(30 - Math.max(0, temp - 85) * 2)), max:30},
+      {label:"Запас по питанию", val: (s.psu && s.psu.watts >= load * 1.3) ? 15 : 7, max:15},
+      {label:"Продув корпуса", val: s.case.id === "case-mid" ? 15 : (s.case.id === "case-mini" ? 10 : 7), max:15}
+    ];
+    crit.forEach(function(c){
+      if(c.cls === undefined) c.cls = c.val === c.max ? "" : (c.label === "Сборка без ошибок" || c.label === "В рамках бюджета" ? "no" : "part");
+    });
+
+    var score = crit.reduce(function(sum,c){ return sum + c.val; }, 0);
+    state.result = {score:score};
+    el("bench-score").textContent = score;
+    el("bench-grade").textContent = score >= 90 ? "Мастер" : score >= 75 ? "Опытный сборщик" : score >= 55 ? "Стажёр" : "Первый раз";
+    el("bench-crit").innerHTML = crit.map(function(c){
+      return '<li class="' + c.cls + '"><span>' + c.label + '</span><b>' + c.val + ' / ' + c.max + '</b></li>';
+    }).join("");
+
+    var log = faults.map(function(f){ return '<li class="fail"><b>' + f.fault.title + '</b>' + f.fault.note + '</li>'; });
+    if(!faults.length) log.push('<li class="okay"><b>Сборка чистая</b>Питание, память, кулер и накопитель подключены правильно.</li>');
+    log.push('<li class="okay"><b>Оценка рынка</b>За такую сборку реально получить около ' + fmt(marketPrice()) + ' ₽. Цену выставите сами.</li>');
+    log.push('<li class="okay"><b>Деньги гаража</b>На счету ' + fmt(state.money) + ' ₽.</li>');
+    el("debrief").innerHTML = log.join("");
+
+    var data = loadStore(), best = data[state.order] || 0;
+    if(score > best){ data[state.order] = score; saveStore(data); }
+    updateTop();
+
+    el("bench-next").textContent = "Выставить на продажу";
+    el("bench-next").removeAttribute("data-next");
+    el("bench-again").textContent = "Собрать заново";
+  }
+
+  el("scene").addEventListener("click", function(e){
+    if(!held || state.screen !== "build") return;
+    if(e.target.closest && e.target.closest("[data-tablepart]")) return;
+    e.stopPropagation();
+    var id = held, best = null;
+    $$("[data-zone]").forEach(function(zr){
+      var r = zr.getBoundingClientRect();
+      if(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom){
+        if(accepts(id, zr.getAttribute("data-zone"))) best = zr.getAttribute("data-zone");
+      }
+    });
+    if(!best){ toast("Сюда эта деталь не подходит"); return; }
+    held = null;
+    place(id, best);
+    renderAsm();
+  });
+
+  function onAct(act){
+    if(!asm) return;
+    var st = asmSteps()[asm.step].id;
+    if(act.indexOf("hole-") === 0 && st === "standoffs"){
+      var i = parseInt(act.split("-")[1], 10);
+      if(asm.standoffs.indexOf(i) < 0) asm.standoffs.push(i);
+      renderAsm(); return;
+    }
+    if(act.indexOf("screw-") === 0 && st === "board"){
+      if(!state.driver){ toolPrompt("driver"); return; }
+      var j = parseInt(act.split("-")[1], 10);
+      if(asm.screws.indexOf(j) < 0) asm.screws.push(j);
+      renderAsm(); return;
+    }
+    if(act === "lever" && st === "cpu" && asm.cpu){ asm.lever = true; toast("Рычаг опущен, процессор зафиксирован"); renderAsm(); return; }
+    if(act.indexOf("press-") === 0 && st === "ram"){
+      var slot = act.split("-")[1];
+      asm.ram.forEach(function(r){ if(r.slot === slot){ r.latched = !r.latched; toast(r.latched ? "Модуль защёлкнут" : "Модуль освобождён"); } });
+      renderAsm(); return;
+    }
+    if(act.indexOf("cscrew-") === 0 && st === "cooler"){
+      if(!state.driver){ toolPrompt("driver"); return; }
+      var k = parseInt(act.split("-")[1], 10);
+      if(asm.coolScrews.indexOf(k) < 0) asm.coolScrews.push(k);
+      renderAsm(); return;
+    }
+    if(act === "m2screw" && st === "m2" && asm.ssd){ if(!state.driver){ toolPrompt("driver"); return; } asm.ssdScrew = true; toast("Винт M.2 затянут"); renderAsm(); return; }
+    if(act === "film" && st === "m2" && asm.ssd){ asm.film = false; toast("Плёнка снята"); renderAsm(); return; }
+    if(act === "gpulatch" && st === "gpu" && asm.gpu){ asm.gpuLatched = !asm.gpuLatched; toast(asm.gpuLatched ? "Защёлка закрыта" : "Защёлка открыта"); renderAsm(); return; }
+  }
+
+  document.addEventListener("pointerdown", function(e){
+    if(state.screen !== "build") return;
+    var g = e.target.closest ? e.target.closest("[data-tablepart],[data-partbtn]") : null;
+    if(!g) return;
+    if(e.button !== undefined && e.button !== 0) return;
+    beginDrag(g.getAttribute("data-tablepart") || g.getAttribute("data-partbtn"), e);
+  }, true);
+
+  document.addEventListener("pointerdown", function(e){
+    var chip = e.target.closest ? e.target.closest("[data-drag]") : null;
+    if(chip && state.screen === "build"){
+      beginDrag(chip.getAttribute("data-drag"), e);
+      return;
+    }
+    var sceneEl = el("scene");
+    if(sceneEl && sceneEl.contains(e.target) && state.screen === "build"){
+      var st = asmSteps()[asm.step].id;
+      if(st === "paste" && asm.pasteMode){
+        var p = scenePoint(e);
+        if(p.x >= 252 && p.x <= 324 && p.y >= 162 && p.y <= 234){ painting = true; addPaste(p); e.preventDefault(); }
+      }
+    }
+  });
+  var painting = false;
+  window.addEventListener("pointermove", function(e){
+    if(drag) moveGhost(e);
+    if(painting){ addPaste(scenePoint(e)); }
+  });
+  window.addEventListener("pointerup", function(e){
+    if(drag) endDrag(e);
+    painting = false;
+  });
+
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    var actEl = t.closest ? t.closest("[data-act]") : null;
+    if(actEl && state.screen === "build"){ onAct(actEl.getAttribute("data-act")); return; }
+
+    var orderBtn = t.closest ? t.closest("[data-order]") : null;
+    if(orderBtn){ startOrder(orderBtn.getAttribute("data-order")); return; }
+
+    var catBtn = t.closest ? t.closest("[data-cat]") : null;
+    if(catBtn){ state.cat = catBtn.getAttribute("data-cat"); renderParts(); renderCats(); return; }
+
+    var partBtn = t.closest ? t.closest("[data-part]") : null;
+    if(partBtn){ buyPart(partBtn.getAttribute("data-part")); return; }
+
+    if(t.id === "back-orders"){ renderOrders(); showScreen("orders"); return; }
+    if(t.id === "build-btn"){ showScreen("garage"); garageRender(); return; }
+    if(t.id === "asm-next"){
+      if(asm.packed){ asm.packed = false; renderAsm(); return; }
+      var list = asmSteps();
+      if(asm.step === list.length - 1){ tryPower(); return; }
+      asm.step++; renderAsm(); return;
+    }
+    if(t.id === "asm-back"){ if(asm.step > 0){ asm.step--; renderAsm(); } return; }
+    if(t.id === "asm-exit"){ showScreen("garage"); garageRender(); return; }
+    if(t.id === "post-fix"){ jumpToFault(); return; }
+    if(t.id === "post-retry"){ tryPower(); return; }
+    if(t.id === "bench-again"){ startBuild(); return; }
+    if(t.id === "bench-next"){ saleModal(); return; }
+  });
+
+  // ===== ХОДЬБА ПО ГАРАЖУ =====
+  var garage = {cam:400, target:400, raf:0};
+  var GSTOPS = [0, 400, 800, 1200];
+
+  function garageRender(){
+    var svg = el("garage-scene"); if(!svg) return;
+    svg.setAttribute("viewBox", garage.cam.toFixed(1) + " 0 1200 760");
+    var gm = el("garage-money"); if(gm) gm.textContent = moneyLabel(state.money);
+    var note = el("garage-note");
+    if(note){
+      note.textContent = state.hasPackage ? "Посылка на верстаке" : (Object.keys(state.inv).length ? "Сборка ждёт на верстаке" : "Сначала закажите детали");
+    }
+    $$(".gdot").forEach(function(d,i){
+      d.classList.toggle("on", Math.abs(garage.target - GSTOPS[i]) < 180);
+    });
+  }
+  function garageGo(x){
+    garage.target = Math.max(0, Math.min(1200, x));
+    garageAnimate();
+    setTimeout(function(){
+      if(state.screen !== "garage") return;
+      if(Math.abs(garage.target - garage.cam) > 1.2){
+        garage.cam = garage.target;
+        if(garage.raf){ cancelAnimationFrame(garage.raf); garage.raf = 0; }
+        garageRender();
+      }
+    }, 900);
+  }
+  function garageAnimate(){
+    if(garage.raf) return;
+    var step = function(){
+      var d = garage.target - garage.cam;
+      if(Math.abs(d) < 1.2){ garage.cam = garage.target; garage.raf = 0; garageRender(); return; }
+      garage.cam += d * 0.16;
+      garage.raf = requestAnimationFrame(step);
+      garageRender();
+    };
+    garage.raf = requestAnimationFrame(step);
+  }
+  function garageSpot(spot){
+    if(spot === "shop"){ renderConfig(); showScreen("config"); return; }
+    if(spot === "bench"){
+      var need = CATS.filter(function(c){ return c.id !== "gpu"; });
+      var miss = need.filter(function(c){ return !state.owned[c.id]; });
+      if(miss.length){
+        var n = el("garage-note");
+        if(n) n.textContent = "Купите: " + miss.map(function(c){ return c.name.toLowerCase(); }).join(", ");
+        return;
+      }
+      var conf = analyze().blocking;
+      if(conf.length){
+        var nb = el("garage-note");
+        if(nb) nb.textContent = conf[0];
+        return;
+      }
+      startBuild();
+      return;
+    }
+    if(spot === "solder"){ repairMenu(); return; }
+    if(spot === "market"){ marketMenu(); return; }
+    if(spot === "sell"){ sellMenu(); return; }
+    if(spot === "door"){ renderOrders(); showScreen("orders"); return; }
+  }
+  document.addEventListener("keydown", function(e){
+    if(state.screen !== "garage") return;
+    if(!el("modal").classList.contains("hidden")) return;
+    var k = e.key;
+    if(k === "ArrowLeft" || k === "a" || k === "A" || k === "ф" || k === "Ф"){ garageGo(garage.target - 280); e.preventDefault(); }
+    if(k === "ArrowRight" || k === "d" || k === "D" || k === "в" || k === "В"){ garageGo(garage.target + 280); e.preventDefault(); }
+  });
+  (function initGarage(){
+    var gd = el("gdots");
+    if(gd){
+      gd.innerHTML = GSTOPS.map(function(x, i){
+        return '<button class="gdot" data-goto="' + x + '" aria-label="Точка ' + (i + 1) + '"></button>';
+      }).join("");
+    }
+    var wl = el("walk-left"), wr = el("walk-right");
+    if(wl) wl.addEventListener("click", function(){ garageGo(garage.target - 280); });
+    if(wr) wr.addEventListener("click", function(){ garageGo(garage.target + 280); });
+  })();
+
+  // ===== ГАРАЖ, ДЕНЬГИ, РЕМОНТ =====
+  var LOTS = [
+    {id:"gpu-4070", price:21000, note:"не включается, следы перегрева"},
+    {id:"ram-ddr5-32", price:3000, note:"ошибки памяти под нагрузкой"},
+    {id:"psu-650", price:2500, note:"щёлкает при нагрузке"},
+    {id:"ssd-1t", price:2200, note:"не определяется платой"}
+  ];
+
+  function moneyLabel(n){ return fmt(n) + " ₽"; }
+  function catForItem(id){
+    if(id === "mb") return "board";
+    if(id === "cpu") return "cpu";
+    if(id.indexOf("ram") === 0) return "ram";
+    if(id === "cooler" || id === "fan") return "cooler";
+    if(id === "ssd") return "ssd";
+    if(id === "gpu" || id === "gpupower") return "gpu";
+    if(id === "psu" || id === "c24" || id === "eps" || id === "front") return "psu";
+    return null;
+  }
+  function priceOf(cat){
+    var id = state.picks[cat];
+    if(!id) return 0;
+    var p = partById(id);
+    return state.picksCond[cat] === "used" ? Math.round(p.price * 0.45) : p.price;
+  }
+  function totalCart(){
+    var sum = 0;
+    for(var c in state.picks) if(state.picks.hasOwnProperty(c)) sum += priceOf(c);
+    return sum;
+  }
+  function catBroken(cat){
+    var it = state.inv[cat];
+    if(!it || it.cond !== "used") return false;
+    return !state.fixed[cat];
+  }
+  function catTrash(cat){ return state.fixed[cat] === "trash"; }
+  function brokenCount(){
+    var n = 0;
+    for(var c in state.inv) if(state.inv.hasOwnProperty(c) && catBroken(c)) n++;
+    state.spare.forEach(function(it){ if(!it.fixed && !it.trash) n++; });
+    return n;
+  }
+  function updateMoney(){
+    var g = el("g-money"); if(g) g.textContent = moneyLabel(state.money);
+    var mL = el("money-left"); if(mL) mL.textContent = moneyLabel(state.money);
+    var b = el("g-broken"); if(b) b.textContent = brokenCount() ? String(brokenCount()) : "";
+  }
+
+  var modal = el("modal");
+  function openModal(html){ el("modal-body").innerHTML = html; modal.classList.remove("hidden"); }
+  function closeModal(){ modal.classList.add("hidden"); stopHeat(); }
+
+  function repairMenu(){
+    var sp = state.spare.map(function(it,i){ return {it:it,i:i}; }).filter(function(x){ return !x.it.fixed && !x.it.trash; });
+    var inv = [];
+    for(var c in state.inv) if(state.inv.hasOwnProperty(c) && catBroken(c)) inv.push(c);
+    var h = '<h2>Ремонт</h2><p class="small muted">Паяльник, флюс и терпение. Детали с барахолки и Б/У из заказа чинятся одинаково.</p>';
+    if(!state.iron){
+      h += '<div class="rrow" style="margin:12px 0"><span>Паяльник 65 Вт с подставкой<small class="muted" style="display:block">Без него ремонт невозможен</small></span><button data-buy-iron="1"' + (state.money >= 4500 ? '' : ' disabled') + '>Купить 4 500 ₽</button></div>';
+    } else {
+      h += '<p class="small" style="color:var(--green)">Паяльник в гараже, розетка свободна.</p>';
+    }
+    h += '<div class="rlist">';
+    if(!inv.length && !sp.length) h += '<p class="small muted">Чинить нечего. Загляните на барахолку.</p>';
+    inv.forEach(function(c){
+      var p = partById(state.inv[c].id);
+      h += '<div class="rrow"><span>' + p.name + '<span class="badge-use">Б/У · заказ</span></span><button data-repair-inv="' + c + '"' + (state.iron ? '' : ' disabled') + '>Починить</button></div>';
+    });
+    sp.forEach(function(x){
+      var p = partById(x.it.id);
+      h += '<div class="rrow"><span>' + p.name + '<span class="badge-use">Б/У · склад</span></span><button data-repair-spare="' + x.i + '"' + (state.iron ? '' : ' disabled') + '>Починить</button></div>';
+    });
+    h += '</div>';
+    openModal(h);
+  }
+
+  var heat = {id:null, target:null, hits:[], t0:0, raf:0};
+  function pcbHtml(){
+    return '<h2>Пайка</h2><p class="small muted">Нажмите и держите на контакте, пока индикатор не войдёт в зелёную зону, затем отпустите. Передержите — сожжёте дорожку.</p>' +
+      '<svg class="pcb" viewBox="0 0 240 170">' +
+      '<rect x="4" y="4" width="232" height="162" rx="8" fill="#0f1a14" stroke="#26402f"/>' +
+      '<path d="M20 40h60M160 40h60M20 130h60M160 130h60M120 20v20M120 130v20" stroke="#2c4a38" stroke-width="2"/>' +
+      [0,1,2,3].map(function(i){
+        var x = i % 2 ? 150 : 60, y = i < 2 ? 45 : 110;
+        var ok = heat.hits.indexOf(i) >= 0;
+        return '<g data-joint="' + i + '" style="cursor:pointer">' +
+          '<circle cx="' + x + '" cy="' + y + '" r="14" fill="' + (ok ? "#2f5e42" : "#1b2a22") + '" stroke="' + (ok ? "#4ade80" : "#5d6b79") + '" stroke-width="2"/>' +
+          '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + (ok ? "#7ee2a6" : "#8b98a6") + '"/>' +
+          '<text x="' + x + '" y="' + (y + 32) + '" text-anchor="middle" font-size="9" fill="#5f6c7b" font-family="monospace">' + (ok ? "OK" : "J" + (i + 1)) + '</text>' +
+        '</g>';
+      }).join("") +
+      '</svg><div class="meter"><i id="heatbar"></i></div><p class="small muted" id="heatmsg">Контактов пропаяно: ' + heat.hits.length + ' из 4</p>';
+  }
+  function bindPcb(){
+    $$("[data-joint]").forEach(function(g){
+      g.addEventListener("pointerdown", function(ev){
+        ev.preventDefault();
+        if(heat.id !== null) return;
+        heat.id = parseInt(g.getAttribute("data-joint"), 10);
+        heat.t0 = performance.now();
+      });
+    });
+  }
+  function heatLoop(){
+    var bar = el("heatbar");
+    if(!bar){ heat.raf = 0; return; }
+    if(heat.id !== null){
+      var v = Math.min(1.2, (performance.now() - heat.t0) / 1500);
+      bar.style.width = Math.min(100, v * 100) + "%";
+    }
+    heat.raf = requestAnimationFrame(heatLoop);
+  }
+  function stopHeat(){ if(heat.raf){ cancelAnimationFrame(heat.raf); heat.raf = 0; } heat.id = null; }
+
+  function repairStart(target){
+    heat = {id:null, target:target, hits:[], t0:0, raf:0};
+    openModal(pcbHtml());
+    bindPcb();
+    if(!heat.raf) heatLoop();
+  }
+  function burnPart(){
+    var t = heat.target;
+    if(t.kind === "inv") state.fixed[t.cat] = "trash";
+    else state.spare[t.i].trash = true;
+    openModal('<h2>Дорожка сгорела</h2><p class="small muted">Перегрев: площадка отслоилась вместе с дорожкой. В сборку такая деталь уже не годится, остаётся продать на запчасти.</p><button class="primary" id="modal-ok">Понятно</button>');
+    el("modal-ok").onclick = function(){ closeModal(); renderAsm(); updateMoney(); };
+  }
+  function finishRepair(){
+    var q = 0.82 + 0.18 * (heat.hits.length / 4);
+    var t = heat.target;
+    if(t.kind === "inv"){ state.fixed[t.cat] = q; state.quality[t.cat] = q; }
+    else { state.spare[t.i].fixed = true; state.spare[t.i].q = q; }
+    openModal('<h2>Готово</h2><p class="small muted">Все четыре контакта пропаяны. Деталь работает — можно ставить в сборку или продавать.</p><button class="primary" id="modal-ok">Вернуться в гараж</button>');
+    el("modal-ok").onclick = function(){ closeModal(); renderAsm(); updateMoney(); };
+  }
+
+  function marketMenu(){
+    var h = '<h2>Барахолка</h2><p class="small muted">Сломанные детали из гаражей и сервисов. Купить дешево, починить и продать дороже — или поставить в сборку.</p><div class="rlist">';
+    LOTS.forEach(function(l){
+      var p = partById(l.id);
+      h += '<div class="rrow"><span>' + p.name + '<small class="muted" style="display:block">' + l.note + '</small></span>' +
+        '<button data-buy-lot="' + l.id + '"' + (state.money >= l.price ? "" : " disabled") + ">" + fmt(l.price) + " ₽</button></div>";
+    });
+    h += '</div><p class="small muted">Продать починенное можно в разделе «Продать».</p>';
+    openModal(h);
+  }
+  function sellPrice(it){
+    var p = partById(it.id);
+    if(it.trash) return Math.round(p.price * 0.1);
+    if(it.fixed) return Math.round(p.price * 0.72 * (it.q || 0.85));
+    return Math.round(p.price * 0.25);
+  }
+  function sellMenu(){
+    var h = '<h2>Продажа</h2><p class="small muted">Чинить и продавать дороже — основной заработок гаража.</p><div class="rlist">';
+    if(!state.spare.length) h += '<p class="small muted">На складе пусто. Купите сломанное на барахолке.</p>';
+    state.spare.forEach(function(it,i){
+      var p = partById(it.id);
+      var st = it.trash ? "сгорела" : it.fixed ? "починена" : "неисправна";
+      h += '<div class="rrow"><span>' + p.name + '<small class="muted" style="display:block">' + st + '</small></span>' +
+        '<button data-sell="' + i + '">Продать ' + fmt(sellPrice(it)) + ' ₽</button></div>';
+    });
+    h += '</div>';
+    openModal(h);
+  }
+
+  function checkout(){
+    var total = totalCart();
+    if(total > state.money) return;
+    state.money -= total;
+    state.spent = total;
+    state.inv = {};
+    for(var c in state.picks) if(state.picks.hasOwnProperty(c)){
+      state.inv[c] = {id:state.picks[c], cond:state.picksCond[c] || "new"};
+    }
+    state.fixed = {};
+    state.quality = {};
+    state.hasPackage = true;
+    updateMoney();
+    garageGo(400);
+    garageRender();
+    showScreen("garage");
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(t.id === "modal-close" || t.id === "modal"){ closeModal(); return; }
+    var toolBtn = t.closest ? t.closest("[data-tool]") : null;
+    if(toolBtn){ buyTool(toolBtn.getAttribute("data-tool")); return; }
+    var grab = t.closest ? t.closest("[data-drag],[data-partbtn],[data-tablepart]") : null;
+    if(grab && state.screen === "build"){
+      if(Date.now() - justDragged > 500) toast("Зажмите ЛКМ на детали и перетащите её в слот");
+      return;
+    }
+    var autoBtn = t.closest ? t.closest("#asm-auto") : null;
+    if(autoBtn){
+      if(asm && asmSteps()[asm.step].id === "standoffs"){
+        asm.standoffs = [0,1,2,3,4,5];
+        renderAsm();
+      }
+      return;
+    }
+    var spot = t.closest ? t.closest("[data-spot]") : null;
+    if(spot && state.screen === "garage"){ garageSpot(spot.getAttribute("data-spot")); return; }
+    var dotBtn = t.closest ? t.closest("[data-goto]") : null;
+    if(dotBtn){ garageGo(parseInt(dotBtn.getAttribute("data-goto"), 10)); return; }
+    var condBtn = t.closest ? t.closest("[data-cond]") : null;
+    if(condBtn){
+      state.cond = condBtn.getAttribute("data-cond");
+      var cn = el("cond-new"), cu = el("cond-used");
+      if(cn) cn.className = state.cond === "new" ? "on" : "";
+      if(cu) cu.className = state.cond === "used" ? "on" : "";
+      renderParts();
+      return;
+    }
+    var ui = t.closest ? t.closest("[data-ui]") : null;
+    if(ui){
+      var k = ui.getAttribute("data-ui");
+      if(k === "repair") repairMenu();
+      else if(k === "market") marketMenu();
+      else if(k === "sell") sellMenu();
+      else if(k === "shop"){ closeModal(); renderConfig(); showScreen("config"); }
+      return;
+    }
+    var ironBtn = t.closest ? t.closest("[data-buy-iron]") : null;
+    if(ironBtn){
+      if(state.money >= 4500){ state.money -= 4500; state.iron = true; updateMoney(); repairMenu(); }
+      return;
+    }
+    var rInv = t.closest ? t.closest("[data-repair-inv]") : null;
+    if(rInv){ repairStart({kind:"inv", cat:rInv.getAttribute("data-repair-inv")}); return; }
+    var rSp = t.closest ? t.closest("[data-repair-spare]") : null;
+    if(rSp){ repairStart({kind:"spare", i:parseInt(rSp.getAttribute("data-repair-spare"), 10)}); return; }
+    var lot = t.closest ? t.closest("[data-buy-lot]") : null;
+    if(lot){
+      var id = lot.getAttribute("data-buy-lot");
+      var l = null; LOTS.forEach(function(x){ if(x.id === id) l = x; });
+      if(l && state.money >= l.price){
+        state.money -= l.price;
+        state.spare.push({id:l.id, cond:"used", fixed:false, price:l.price});
+        updateMoney(); marketMenu();
+      }
+      return;
+    }
+    var sellBtn = t.closest ? t.closest("[data-sell]") : null;
+    if(sellBtn){
+      var i = parseInt(sellBtn.getAttribute("data-sell"), 10);
+      var it = state.spare[i];
+      if(it){ state.money += sellPrice(it); state.spare.splice(i,1); updateMoney(); sellMenu(); }
+      return;
+    }
+  });
+
+  window.addEventListener("pointerup", function(){
+    if(heat.id === null) return;
+    var v = Math.min(1.2, (performance.now() - heat.t0) / 1500);
+    var id = heat.id;
+    heat.id = null;
+    if(v < 0.5){
+      var msg = el("heatmsg");
+      if(msg) msg.textContent = "Холодная пайка: контакт J" + (id + 1) + " не прогрелся. Попробуйте ещё.";
+      return;
+    }
+    if(v > 0.92){ burnPart(); return; }
+    heat.hits.push(id);
+    if(heat.hits.length === 4){ finishRepair(); return; }
+    openModal(pcbHtml());
+    bindPcb();
+  });
+
+  // ===== ПЕСОЧНИЦА: СТАРТОВЫЙ НАБОР, ПОКУПКА, ПРОДАЖА =====
+  var STARTER = {cpu:"cpu-5600g", board:"mb-b550m", ram:"ram-ddr4-16", cooler:"cool-tower160", psu:"psu-450", case:"case-mini", ssd:"ssd-1t"};
+
+  function startSandbox(){
+    state.order = "sandbox";
+    state.money = 30000;
+    state.owned = {}; state.picks = {}; state.picksCond = {};
+    state.fixed = {}; state.quality = {}; state.spent = 0; state.advance = 0;
+    state.hasPackage = false;
+    for(var k in STARTER) if(STARTER.hasOwnProperty(k)){
+      state.owned[k] = {id: STARTER[k], cond:"new"};
+      state.picks[k] = STARTER[k];
+      state.picksCond[k] = "new";
+    }
+    state.inv = state.owned;
+    updateMoney();
+    garageGo(400); garageRender();
+    showScreen("garage");
+  }
+
+  function buyPart(id){
+    var p = partById(id);
+    if(!p) return;
+    var used = state.cond === "used";
+    var price = used ? Math.round(p.price * 0.45) : p.price;
+    if(state.money < price){ toast("Не хватает " + fmt(price - state.money) + " ₽"); return; }
+    state.money -= price;
+    state.owned[p.cat] = {id: id, cond: used ? "used" : "new"};
+    state.inv[p.cat] = state.owned[p.cat];
+    state.picks[p.cat] = id;
+    state.picksCond[p.cat] = used ? "used" : "new";
+    delete state.fixed[p.cat];
+    delete state.quality[p.cat];
+    updateMoney(); renderConfig();
+  }
+
+  function buildCost(){
+    var s = selected(), sum = 0;
+    for(var k in s) if(s.hasOwnProperty(k)) sum += s[k].price;
+    return sum;
+  }
+  function marketPrice(){
+    var score = state.result ? state.result.score : 60;
+    return Math.round(buildCost() * 1.28 * (0.9 + score / 1000));
+  }
+  function saleZone(price, market){
+    if(price <= market) return "green";
+    if(price <= market * 1.22) return "yellow";
+    return "red";
+  }
+  function saleSeconds(price, market){
+    if(price <= market) return 3;
+    if(price <= market * 1.22) return 60;
+    return Math.min(240, Math.round(120 + (price / market - 1.22) * 200));
+  }
+  function saleModal(){
+    var cost = buildCost(), market = marketPrice();
+    state.market = market;
+    var h = '<h2>Продажа ПК</h2>' +
+      '<p class="small muted">Себестоимость деталей ' + fmt(cost) + ' ₽. За такую сборку рынок даёт около ' + fmt(market) + ' ₽.</p>' +
+      '<label class="small muted" for="sale-price">Ваша цена, ₽</label>' +
+      '<input class="sale-input" id="sale-price" type="number" min="0" step="500" value="' + market + '">' +
+      '<div class="salebar"><i id="sale-fill"></i></div>' +
+      '<div class="sale-zones"><span>зелёная · окупаемость</span><span>жёлтая · дороже</span><span>красная · долго</span></div>' +
+      '<p class="small" id="sale-hint" style="margin-top:10px"></p>' +
+      '<button class="primary" id="sale-start">Выставить на продажу</button>';
+    openModal(h);
+    bindSale();
+  }
+  function bindSale(){
+    var input = el("sale-price");
+    if(!input) return;
+    var upd = function(){
+      var p = Math.max(0, parseInt(input.value, 10) || 0);
+      var market = state.market || 1;
+      el("sale-fill").style.width = Math.min(100, p / (market * 1.6) * 100) + "%";
+      var z = saleZone(p, market), t = saleSeconds(p, market);
+      var msg = z === "green" ? "продастся почти сразу" : z === "yellow" ? "покупатель найдётся примерно за минуту" : "долго: около " + t + " секунд";
+      el("sale-hint").textContent = "Цена " + fmt(p) + " ₽ · " + msg;
+    };
+    input.addEventListener("input", upd);
+    input.addEventListener("change", upd);
+    upd();
+    el("sale-start").onclick = function(){
+      startSale(Math.max(0, parseInt(input.value, 10) || 0));
+    };
+  }
+  function startSale(price){
+    var market = state.market || marketPrice();
+    var secs = saleSeconds(price, market);
+    state.sale = {price: price, total: secs, left: secs, market: market};
+    closeModal();
+    showScreen("garage");
+    garageRender();
+    var box = el("sale-timer");
+    if(box) box.classList.remove("hidden");
+    updateSaleUI();
+    if(state.saleTimer) clearInterval(state.saleTimer);
+    state.saleTimer = setInterval(saleTick, 500);
+  }
+  function updateSaleUI(){
+    var s = state.sale, box = el("sale-timer");
+    if(!box) return;
+    if(!s){ box.classList.add("hidden"); return; }
+    el("sale-timer-price").textContent = fmt(s.price) + " ₽";
+    el("sale-timer-left").textContent = Math.ceil(s.left) + " с";
+    el("sale-timer-fill").style.width = Math.min(100, (1 - s.left / s.total) * 100) + "%";
+  }
+  function saleTick(){
+    var s = state.sale;
+    if(!s) return;
+    s.left = Math.max(0, s.left - 0.5);
+    updateSaleUI();
+    if(s.left > 0) return;
+    clearInterval(state.saleTimer);
+    state.saleTimer = null;
+    state.sale = null;
+    state.money += s.price;
+    state.owned = {}; state.picks = {}; state.picksCond = {}; state.inv = {};
+    state.fixed = {}; state.quality = {}; state.result = null;
+    var box = el("sale-timer");
+    if(box) box.classList.add("hidden");
+    updateMoney();
+    var n = el("garage-note");
+    if(state.screen === "garage") garageRender();
+    if(n) n.textContent = "ПК продан за " + fmt(s.price) + " ₽ — купите детали";
+  }
+
+  startSandbox();
+  updateTop();
+})();
+</script>
+</body>
+</html>
